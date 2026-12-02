@@ -41,9 +41,9 @@ test("three core services use the approved public offer names", () => {
   const services = section("astra-cinema-services");
   assert.match(services, /AUTHOR WEBSITES/);
   assert.match(services, /CINEMATIC BOOK TRAILERS/);
-  assert.match(services, /BOOK COVER DESIGN/);
+  assert.match(services, /ORIGINAL ILLUSTRATED BOOK COVER/);
   assert.doesNotMatch(services, /LAUNCH GRAPHICS|Cover &amp; Launch Graphics/i);
-  for (const price of [699, 999, 299]) assert.match(services, new RegExp(`Starting at \\$${price} USD`));
+  for (const price of [699, 999, 599]) assert.match(services, new RegExp(`Starting at \\$${price} USD`));
   assert.match(services, /Promotional graphics quoted separately/);
 });
 
@@ -95,7 +95,7 @@ test("inquiry contract and legacy public anchors remain present", () => {
   for (const label of ["Free 3-point review", "Request a free homepage concept", "Request a project quote"]) {
     assert.match(homepage, new RegExp(`<strong>${label}</strong>`));
   }
-  assert.match(homepage, /value="Book cover design">Book cover design/);
+  assert.match(homepage, /value="Book cover design">Original illustrated book cover/);
 
   const ids = [...homepage.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(ids.filter((id, index) => ids.indexOf(id) !== index), []);

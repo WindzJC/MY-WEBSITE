@@ -12,9 +12,10 @@ const service = jsonLdBlocks
   .find((entry) => entry["@type"] === "Service" && entry["@id"]?.endsWith("#author-services"));
 
 test("homepage advertises the approved prices and savings", () => {
-  for (const text of ["$699", "$299", "$999", "$1,499", "$1,698", "SAVE $199"]) {
+  for (const text of ["$699", "$599", "$999", "$1,499", "$1,698", "SAVE $199"]) {
     assert.match(homepage, new RegExp(text.replace("$", "\\$")));
   }
+  assert.doesNotMatch(homepage, /\$299\b/);
   assert.match(homepage, /<del>\$1,698<\/del> when purchased separately/);
   assert.match(homepage, /WEBSITE \+ TRAILER BUNDLE/);
   assert.doesNotMatch(homepage, /limited[- ]time/i);
@@ -28,7 +29,7 @@ test("structured offers match the customer-facing prices", () => {
     "Author Website": "699",
     "Cinematic Book Trailer": "999",
     "Website + Trailer Bundle": "1499",
-    "Book Cover Design": "299",
+    "Original Illustrated Book Cover": "599",
   });
 });
 
