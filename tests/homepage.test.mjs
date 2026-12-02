@@ -43,7 +43,7 @@ test("three core services use the approved public offer names", () => {
   assert.match(services, /CINEMATIC BOOK TRAILERS/);
   assert.match(services, /ORIGINAL ILLUSTRATED BOOK COVER/);
   assert.doesNotMatch(services, /LAUNCH GRAPHICS|Cover &amp; Launch Graphics/i);
-  for (const price of [699, 999, 599]) assert.match(services, new RegExp(`Starting at \\$${price} USD`));
+  for (const price of [899, 999, 699]) assert.match(services, new RegExp(`Starting at \\$${price} USD`));
   assert.match(services, /Promotional graphics quoted separately/);
 });
 
@@ -127,7 +127,7 @@ test("FAQ explains author updates, costs and realistic reader outcomes", () => {
   const faq = section("#faq");
   assert.match(faq, /Can Astra update my website when I publish another book/);
   assert.match(faq, /quoted and approved first/);
-  assert.match(faq, /What.s included in the \$699 author website/);
+  assert.match(faq, /What.s included in the \$899 author website/);
   assert.match(faq, /two revision rounds/);
   assert.match(faq, /30 days of post-launch bug fixes/);
   assert.match(faq, /Traffic and book sales depend on many factors/);
