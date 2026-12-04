@@ -462,3 +462,14 @@ html:has(body.studio-home){overflow-x:clip}
 .ah-prices{grid-auto-flow:dense}
 .ah-prices>article:first-child{border-color:rgba(75,212,244,.45)}
 @media(max-width:720px){.ah-featured-pair .ah-proof-card{order:0}.ah-featured-pair .astra-cinema-film{order:1}}
+
+/* Four standalone services, with the existing bundle spanning the pricing grid. */
+@media(min-width:721px) and (max-width:919px){.astra-cinema-strap span{flex:0 0 calc(50% - 13px)}}
+.astra-cinema-service.is-author-film .astra-service-photo{background-image:radial-gradient(ellipse at 18% 15%,#2a5264 0%,#172d3b 43%,#0b121a 76%)}
+#author-film-pricing{scroll-margin-top:120px}
+#author-film-pricing .astra-cinema-button{align-self:flex-start;max-width:100%;white-space:normal;text-align:center}
+@media(max-width:380px){#author-film-pricing .astra-cinema-button{gap:12px;padding-inline:16px}}
+@media(min-width:721px){
+ .astra-cinema-services .astra-cinema-service-grid,#pricing .ah-prices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .astra-cinema-services .astra-cinema-service:last-child,#pricing .ah-prices>article:last-child{grid-column:auto}
+}

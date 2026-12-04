@@ -15,7 +15,7 @@ const section = (classOrId, endTag = "section") => {
 test("first screen states what Astra does and the primary next step", () => {
   const hero = section("astra-cinema-hero");
   assert.match(hero, /<span>YOUR BOOKS\. YOUR STORY\.<\/span><span>YOUR OWN WEBSITE\.<\/span>/);
-  assert.match(hero, /We help authors connect with readers, bring their stories to life, and make their books easier to discover and explore through bespoke author websites, cinematic book trailers, and distinctive book covers\./);
+  assert.match(hero, /We help authors connect with readers, bring their stories to life, and make their books easier to discover and explore through bespoke author websites, cinematic book trailers, author films, and distinctive book covers\./);
   assert.match(hero, /href="#start" data-inquiry-intent="concept"[^>]*>REQUEST A FREE HOMEPAGE CONCEPT/);
   assert.match(hero, /href="\/our-work"[^>]*>VIEW OUR WORK/);
   assert.match(hero, /See the creative direction before deciding\. No charge or obligation\./);
@@ -37,11 +37,14 @@ test("homepage proof balances real trailers with accurately labeled website work
   assert.doesNotMatch(proof, /CLIENT WEBSITE[^<]*Robert S\. Maiden|CLIENT WEBSITE[^<]*David Graham/i);
 });
 
-test("three core services use the approved public offer names", () => {
+test("four core services use the approved public offer names", () => {
   const services = section("astra-cinema-services");
   assert.match(services, /AUTHOR WEBSITES/);
   assert.match(services, /CINEMATIC BOOK TRAILERS/);
   assert.match(services, /ORIGINAL ILLUSTRATED BOOK COVER/);
+  assert.match(services, /<strong>CINEMATIC AUTHOR FILM<\/strong><span class="ah-service-price">Starting at \$1,499 USD<\/span>/);
+  assert.match(services, /href="#author-film-pricing"/);
+  assert.match(homepage, /<span>CINEMATIC AUTHOR FILMS<\/span>/);
   assert.doesNotMatch(services, /LAUNCH GRAPHICS|Cover &amp; Launch Graphics/i);
   for (const price of [899, 999, 699]) assert.match(services, new RegExp(`Starting at \\$${price} USD`));
   assert.match(services, /Promotional graphics quoted separately/);

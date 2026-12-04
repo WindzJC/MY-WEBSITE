@@ -12,7 +12,7 @@ const service = jsonLdBlocks
   .find((entry) => entry["@type"] === "Service" && entry["@id"]?.endsWith("#author-services"));
 
 test("homepage advertises the approved prices and savings", () => {
-  for (const text of ["$899", "$699", "$999", "$1,699", "$1,898", "SAVE $199"]) {
+  for (const text of ["$899", "$699", "$999", "$1,499", "$1,699", "$1,898", "SAVE $199"]) {
     assert.match(homepage, new RegExp(text.replace("$", "\\$")));
   }
   assert.doesNotMatch(homepage, /\$299\b/);
@@ -30,7 +30,18 @@ test("structured offers match the customer-facing prices", () => {
     "Cinematic Book Trailer": "999",
     "Website + Trailer Bundle": "1699",
     "Original Illustrated Book Cover": "699",
+    "Cinematic Author Film": "1499",
   });
+});
+
+test("every visible standalone price matches its structured offer", () => {
+  const offers = Object.fromEntries(service.offers.map((offer) => [offer.name, offer.price]));
+  const prices = homepage.match(/<div class="ah-prices"[\s\S]*?<p class="ah-fine">/)[0];
+  const cards = [...prices.matchAll(/<article(?! class="is-featured ah-bundle")[^>]*>\s*<h3>([^<]+)<\/h3>\s*<p class="ah-price"><small>[^<]+<\/small>\$([\d,]+)<\/p>/g)];
+  assert.equal(cards.length, 4, "four standalone pricing cards");
+  for (const [, name, price] of cards) assert.equal(offers[name], price.replace(",", ""), name);
+  const serviceCards = [...homepage.match(/<section class="astra-cinema-services"[\s\S]*?<\/section>/)[0].matchAll(/<strong>([^<]+)<\/strong><span class="ah-service-price">Starting at \$([\d,]+) USD/g)];
+  assert.deepEqual(serviceCards.map(([, , price]) => price).sort(), ["1,499", "699", "899", "999"]);
 });
 
 test("author website service page uses the approved one-time starting price", () => {
@@ -68,5 +79,36 @@ test("bundle comparison and savings are calculated from standalone offer prices"
   assert.equal(savings, 199, "preserve the approved standard bundle savings");
   const offer = service.offers.find(offer => offer.name === "Website + Trailer Bundle");
   assert.ok(offer.description.includes(total + " USD, a saving of " + savings + " USD"));
-  assert.doesNotMatch(homepage, /\$1,499\b|SAVE \$399\b|\$599\b/);
+  // $1,499 was the previous bundle price; it may now appear only on the Cinematic Author Film.
+  assert.doesNotMatch(bundleCard, /1,499/);
+  const withoutFilm = homepage
+    .replace(/<article id="author-film-pricing">[\s\S]*?<\/article>/, "")
+    .replace(/<a class="astra-cinema-service is-author-film"[\s\S]*?<\/a>/, "");
+  assert.doesNotMatch(withoutFilm, /\$1,499\b|SAVE \$399\b|\$599\b/);
+});
+
+test("cinematic author film is a standalone service from $1,499 with a quote CTA", () => {
+  const card = homepage.match(/<article id="author-film-pricing">([\s\S]*?)<\/article>/)?.[1];
+  assert.ok(card);
+  assert.match(card, /<h3>Cinematic Author Film<\/h3>/);
+  assert.match(card, /<p class="ah-price"><small>Starting at<\/small>\$1,499<\/p>/);
+  assert.match(card, /Let readers discover the person behind your books\. A personalized cinematic film exploring your life, inspirations, writing journey and body of work\./);
+  for (const item of [
+    "In-depth author and bibliography research",
+    "Original narrative development and script",
+    "Narration and creative direction",
+    "Cinematic presentation of your books and accomplishments",
+    "Professional editing, motion graphics, music and sound design",
+    "Finished film for your website, YouTube and promotional use",
+    "Website integration where agreed",
+  ]) assert.ok(card.includes(`<li>${item}</li>`), item);
+  assert.match(card, /Film duration, catalogue coverage, asset requirements, revisions and delivery formats are confirmed in your quote\. Paid advertising, ongoing marketing and on-location filming are not included\./);
+  assert.doesNotMatch(card, /custom quote|guarantee|unlimited/i);
+  const cta = card.match(/<a [^>]*data-service="([^"]+)"[^>]*>REQUEST AN AUTHOR FILM QUOTE/);
+  assert.ok(cta, "author film CTA");
+  assert.match(cta[0], /href="#start" data-inquiry-intent="quote"/);
+  assert.match(homepage, new RegExp(`<option value="${cta[1]}">Cinematic author film</option>`));
+  assert.doesNotMatch(homepage, /introduction film|Custom quote/i);
+  assert.ok(service.serviceType.includes("Cinematic author film production"));
+  assert.ok(!service.offers.some((offer) => /film/i.test(offer.name) && /bundle/i.test(offer.name)), "no author film bundle");
 });
