@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { trailerIdFrom } from "../trailer-lightbox.js";
+
+const page = await readFile(new URL("../book-trailers.html", import.meta.url), "utf8");
+const section = page.match(/<section class="as-section as-difference"[\s\S]*?<\/section>/)?.[0] ?? "";
+
+test("trailer service explains craft with genuine published portfolio frames", async () => {
+  assert.match(section, /THE ASTRA DIFFERENCE/);
+  assert.match(section, /Make them feel the story/);
+  for (const name of ["hide-movement.jpg", "hide-forest.jpg", "hide-door.jpg", "queen-window.jpg"]) {
+    assert.ok(section.includes("/case-studies/stills/" + name));
+    const asset = await readFile(new URL("../public/case-studies/stills/" + name, import.meta.url));
+    assert.ok(asset.length > 1000);
+  }
+  assert.match(section, /These are stills, not the complete edit/);
+  assert.doesNotMatch(section, /<iframe|<video|westbow|guarantee/i);
+});
+
+test("published trailers use existing click-to-play player and proof destinations", () => {
+  const links = [...section.matchAll(/href="(https:\/\/www\.youtube\.com\/watch\?v=[\w-]+)"/g)].map(m => m[1]);
+  assert.deepEqual([...new Set(links.map(trailerIdFrom))].sort(), ["96weNjdV0A4", "YJNUH5L8cFc", "fNwTSZKmpis", "luX6gA05Si4"].sort());
+  for (const href of ["/projects/hide-and-seek", "/projects/queen-of-intelligence", "/our-work/book-trailers", "#trailer-pricing"]) assert.ok(section.includes('href="' + href + '"'));
+  assert.equal((section.match(/class="as-button primary"/g) ?? []).length, 1);
+  assert.match(page, /<section class="as-section as-pricing-section" id="trailer-pricing"/);
+  assert.match(page, /<strong>\$999 <small>USD<\/small><\/strong>/);
+  assert.match(page, /href="\/\?intent=quote&amp;service=Book%20promotion%20%2F%20trailer#start"/);
+  assert.match(page, /src="\/trailer-lightbox.js"/);
+});

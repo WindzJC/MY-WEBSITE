@@ -467,3 +467,36 @@ body:has(.astra-player[open]){overflow:hidden}
 /* Homepage Author Website pricing card: fee type and separate costs (Oct 31 2026) */
 .ah-prices .ah-price-terms{margin:-2px 0 12px;font:700 14px/1.5 "Manrope",system-ui,sans-serif;color:#e6f1f9}
 .ah-prices .ah-card-note{margin:0 0 18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);font-size:14.5px;line-height:1.6;color:#b4c4d1}
+/* Trailer service: editorial study of already-published portfolio frames. */
+.as-difference-heading{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:end;gap:clamp(24px,5vw,72px);margin-bottom:30px}
+.as-difference-heading h2{margin:12px 0 0;line-height:.99}
+.as-difference-heading h2 em{color:#82e0f6;font-style:normal}
+.as-difference-heading>p,.as-difference-study-head>p,.as-difference-study-foot>p,.as-difference-contrast-copy>p:not(.as-kicker),.as-difference-next p:not(.as-kicker){font-size:16px;line-height:1.7;color:#c4d3df;margin:0;max-width:650px}
+.as-difference-study{padding:clamp(18px,3vw,36px);border:1px solid var(--as-line);background:#0b141c;border-radius:5px}
+.as-difference-study-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:18px;margin-bottom:24px}
+.as-difference h3{font-size:clamp(25px,3vw,38px);line-height:1.1;margin:9px 0 0;color:#f4f8fc;font-weight:800}
+.as-difference-frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.as-difference figure{margin:0;min-width:0}
+.as-difference figure img{display:block;width:100%;height:auto;aspect-ratio:850/395;border-radius:3px;object-fit:contain;background:#080f14}
+.as-difference-frames figcaption{border-top:2px solid #456a78;margin-top:10px;padding-top:13px}
+.as-difference-frames figcaption span{display:block;color:#81dcf5;font-size:11px;font-weight:800;letter-spacing:.1em}
+.as-difference-frames figcaption strong{display:block;color:#f1f7fb;font-size:18px;line-height:1.35;margin:8px 0 5px}
+.as-difference-frames figcaption p{color:#c4d3df;font-size:15px;line-height:1.65;margin:0}
+.as-difference-study-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:26px;padding-top:22px;border-top:1px solid var(--as-line)}
+.as-difference-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;min-width:0}
+.as-difference-links .as-button,.as-difference-links .as-textlink{white-space:normal;max-width:100%}
+.as-difference-contrast{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:clamp(24px,5vw,64px);padding:38px 0;border-bottom:1px solid var(--as-line)}
+.as-difference-contrast figure>a{display:block;position:relative}
+.as-difference-contrast figcaption{font-size:12px;color:#b2c4d0;margin-top:10px;line-height:1.6}
+.as-difference-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:55px;height:55px;border:1px solid #effaff;border-radius:50%;background:#071019d9;color:#fff;font-size:18px}
+.as-difference-contrast-copy>p:not(.as-kicker){margin-top:14px}
+.as-difference-contrast-copy .as-difference-links{margin-top:20px}
+.as-difference-next{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:24px;padding-top:30px}
+.as-difference-next p:not(.as-kicker){margin-top:12px}
+.as-difference-next p a{color:#96e4fa;text-decoration:underline;text-underline-offset:3px}
+.as-difference-next .as-difference-links{flex-direction:column;align-items:flex-start}
+@media(max-width:800px){.as-difference-heading,.as-difference-study-head,.as-difference-contrast,.as-difference-next{grid-template-columns:1fr;gap:20px}.as-difference-study-foot{flex-direction:column;align-items:flex-start}.as-difference-frames{grid-template-columns:1fr;gap:24px}.as-difference-next .as-difference-links{align-items:flex-start}}
+/* Keep the trailer service hero and quote route readable at narrow widths. */
+#trailer-pricing .as-price-layout>*{min-width:0}
+#trailer-pricing .as-textlink{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:480px){.as-trailer-service .as-service-hero h1{font-size:clamp(30px,10.5vw,45px)}}
