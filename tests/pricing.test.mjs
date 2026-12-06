@@ -19,8 +19,8 @@ const bundleCard = pricing.match(/<article class="bundle"[\s\S]*?<\/article>/)?.
 const listPrice = (offer) => offer.priceSpecification?.find((spec) => spec.priceType === "https://schema.org/ListPrice")?.price;
 const usd = (n) => "$" + Number(n).toLocaleString("en-US");
 
-const REGULAR = { "Author Website": 899, "Cinematic Book Trailer": 999, "Cinematic Author Film": 1499, "Original Illustrated Book Cover": 699, "Website + Trailer Bundle": 1699 };
-const DECEMBER = { "Author Website": 749, "Cinematic Book Trailer": 949, "Cinematic Author Film": 1499, "Original Illustrated Book Cover": 449, "Website + Trailer Bundle": 1499 };
+const REGULAR = { "Author Website": 899, "Cinematic Book Trailer": 999, "Cinematic Author Film": 1299, "Original Illustrated Book Cover": 699, "Website + Trailer Bundle": 1699 };
+const DECEMBER = { "Author Website": 649, "Cinematic Book Trailer": 849, "Cinematic Author Film": 999, "Original Illustrated Book Cover": 449, "Website + Trailer Bundle": 1299 };
 
 test("December special is labelled once, with its end date, inside the pricing section", () => {
   assert.equal((homepage.match(/December Special/g) ?? []).length, 1);
@@ -70,17 +70,15 @@ test("bundle savings hold at both December and regular prices", () => {
     const shown = prices === DECEMBER ? `${usd(total)} ${compareText}` : `<del>${usd(total)}</del> ${compareText}`;
     assert.ok(bundleCard.includes(shown), shown);
   }
-  assert.ok(bundleCard.includes('<p class="bundle-price"><span class="promo-only">$1,499 <del class="was"><span class="sr-only">Regular price </span>$1,699</del></span><span class="regular-only">$1,699</span></p>'));
+  assert.ok(bundleCard.includes('<p class="bundle-price"><span class="promo-only">$1,299 <del class="was"><span class="sr-only">Regular price </span>$1,699</del></span><span class="regular-only">$1,699</span></p>'));
   assert.ok(bundleCard.includes('<p class="bundle-save">SAVE $199</p>'));
   assert.match(bundleCard, /href="#start" data-service="bundle" data-inquiry-intent="quote"/);
   const offer = service.offers.find((o) => o.name === "Website + Trailer Bundle");
   assert.match(offer.description, /saving 199 USD compared with buying both separately/);
-  // $1,499 is the author film price and the December bundle price only; $399/$599 savings and prices stay retired.
-  const elsewhere = homepage
-    .replace(/<article class="service" id="author-film-pricing"[\s\S]*?<\/article>/, "")
-    .replace(/<p class="bundle-price">[\s\S]*?<\/p>/, "")
-    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, "");
-  assert.doesNotMatch(elsewhere, /\$1,499\b|SAVE \$399\b|\$599\b/);
+  // Earlier prices stay retired everywhere: the first December set, the old film price and old bundle savings.
+  for (const page of [homepage, authorWebsites, bookTrailers]) {
+    assert.doesNotMatch(page, /\$749\b|\$949\b|\$1,499\b|\$1,698\b|SAVE \$399\b|\$599\b/);
+  }
 });
 
 test("each service shows its benefit, price, visible limits, deliverables and a relevant inquiry action", () => {
@@ -115,9 +113,9 @@ test("website pricing keeps its material terms visible, not only inside details"
 });
 
 test("service pages show the same December and regular prices with the end date", () => {
-  assert.match(authorWebsites, /<strong><span class="promo-only">\$749 <del class="was"><span class="sr-only">Regular price <\/span>\$899<\/del><\/span><span class="regular-only">\$899<\/span> <small>USD<\/small><\/strong>/);
-  assert.match(authorWebsites, /Website design and development from <span class="promo-only">\$749 \(regularly \$899\)<\/span><span class="regular-only">\$899<\/span>, paid once for the agreed scope/);
-  assert.match(bookTrailers, /<strong><span class="promo-only">\$949 <del class="was"><span class="sr-only">Regular price <\/span>\$999<\/del><\/span><span class="regular-only">\$999<\/span> <small>USD<\/small><\/strong>/);
+  assert.match(authorWebsites, /<strong><span class="promo-only">\$649 <del class="was"><span class="sr-only">Regular price <\/span>\$899<\/del><\/span><span class="regular-only">\$899<\/span> <small>USD<\/small><\/strong>/);
+  assert.match(authorWebsites, /Website design and development from <span class="promo-only">\$649 \(regularly \$899\)<\/span><span class="regular-only">\$899<\/span>, paid once for the agreed scope/);
+  assert.match(bookTrailers, /<strong><span class="promo-only">\$849 <del class="was"><span class="sr-only">Regular price <\/span>\$999<\/del><\/span><span class="regular-only">\$999<\/span> <small>USD<\/small><\/strong>/);
   for (const page of [authorWebsites, bookTrailers]) {
     assert.match(page, /Special pricing available through December 31, 2026\./);
     assert.match(page, /<script src="\/promo-pricing\.js"><\/script>[\s\S]*<\/head>/);
@@ -182,12 +180,15 @@ test("builds made after December ship regular pricing; December builds keep the 
   assert.equal(promoPricing(new Date("2026-12-07T00:00:00Z")).transformIndexHtml(homepage), homepage);
 });
 
-test("cinematic author film is unchanged at $1,499 with a quote CTA", () => {
+test("cinematic author film is $999 in December, $1,299 regular, with a quote CTA", () => {
   const card = serviceRows.find(([, id]) => id === "author-film-pricing")?.[0];
   assert.ok(card);
   assert.match(card, /<h3 id="svc-film">Cinematic Author Film<\/h3>/);
-  assert.match(card, /<p class="service-price"><small>From<\/small><span class="amount">\$1,499<\/span><\/p>/);
-  assert.doesNotMatch(card, /promo-only|<del/);
+  assert.match(card, /<p class="service-price"><small>From<\/small><span class="promo-only"><span class="amount">\$999<\/span> <del class="was"><span class="sr-only">Regular price <\/span>\$1,299<\/del><\/span><span class="regular-only amount">\$1,299<\/span><\/p>/);
+  const filmOffer = service.offers.find((offer) => offer.name === "Cinematic Author Film");
+  assert.equal(filmOffer.price, "999");
+  assert.equal(filmOffer.priceValidUntil, "2026-12-31");
+  assert.equal(listPrice(filmOffer), "1299");
   assert.match(card, /Introduce readers to the person, experiences, purpose and creative journey behind your body of work\./);
   for (const item of [
     "In-depth author and bibliography research",
