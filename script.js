@@ -182,6 +182,18 @@ document.addEventListener("DOMContentLoaded", () => {
       setPaused(true);
     };
     reelToggle.hidden = false;
+    // Hold the stills while a trailer plays; resume only if they were running.
+    let heldByPlayer = false;
+    document.addEventListener("astra:player", (event) => {
+      if (event.detail?.open && timer) {
+        window.clearInterval(timer);
+        timer = null;
+        heldByPlayer = true;
+      } else if (!event.detail?.open && heldByPlayer) {
+        heldByPlayer = false;
+        play();
+      }
+    });
     reelToggle.addEventListener("click", () => (timer ? pause() : play()));
     if (reduceMotion.matches) pause();
     else play();

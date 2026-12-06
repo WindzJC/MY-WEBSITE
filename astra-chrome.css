@@ -59,3 +59,24 @@
 .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 del.was{text-decoration-thickness:1px;opacity:.7;font-size:.5em;letter-spacing:0;margin-left:.15em;white-space:nowrap}
 .promo-tag{display:inline-block;font:600 12.5px/1.3 var(--chrome-sans);letter-spacing:.14em;text-transform:uppercase;padding:5px 9px;border:1px solid currentColor;border-radius:2px;margin-right:10px;vertical-align:1px}
+
+/* Trailer player (trailer-lightbox.js), shared by every page that links trailers.
+   A large 16:9 screen on a near-black backdrop; close above, title and quote link below. */
+.astra-player{width:min(94vw,1280px,calc((100vh - 150px) * 16 / 9));width:min(94vw,1280px,calc((100svh - 150px) * 16 / 9));min-width:min(100vw,280px);max-width:none;max-height:none;padding:0;border:0;background:transparent;color:var(--chrome-ivory);overflow:visible}
+.astra-player[open]{position:fixed;inset:0;margin:auto;height:fit-content}
+.astra-player::backdrop{background:rgba(5,5,6,.94)}
+body:has(.astra-player[open]){overflow:hidden}
+.astra-player-inner{display:flex;flex-direction:column;gap:14px}
+.astra-player-bar{display:flex;justify-content:flex-end}
+.astra-player-close{appearance:none;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 18px;border:1px solid rgba(239,232,220,.55);border-radius:999px;background:rgba(11,12,13,.85);color:var(--chrome-ivory);font:600 15px/1 var(--chrome-sans);cursor:pointer}
+.astra-player-close:hover{background:var(--chrome-ivory);color:var(--chrome-ink)}
+.astra-player-close:focus-visible,.astra-player-cta a:focus-visible{outline:3px solid var(--chrome-cyan);outline-offset:3px}
+.astra-player-stage{position:relative;aspect-ratio:16/9;background:#000;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.astra-player-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.astra-player-meta{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 24px}
+.astra-player-meta p{margin:0}
+.astra-player-title{font:400 clamp(22px,2.2vw,30px)/1.2 "Instrument Serif",Georgia,serif;color:var(--chrome-ivory)}
+.astra-player-cta{font:400 15px/1.5 var(--chrome-sans);color:var(--chrome-muted)}
+.astra-player-cta a{color:var(--chrome-ivory-2);text-decoration:underline;text-underline-offset:4px}
+.astra-player-cta a:hover{color:#fff}
+@media (max-width:760px){.astra-player{width:100vw}.astra-player-bar,.astra-player-meta{padding:0 16px}}

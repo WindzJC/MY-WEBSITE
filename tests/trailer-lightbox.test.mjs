@@ -44,3 +44,33 @@ test('all ten Our Work trailer thumbnails open the on-page player, including the
     assert.match(queen, /href="\/projects\/queen-of-intelligence">Read the case study/);
   }
 });
+test('player styles live once in the shared stylesheet that every trailer page loads', async () => {
+  const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+  const sheets = { '../astra-chrome.css': 0, '../astra-unified.css': 0, '../astra-home.css': 0, '../styles.css': 0 };
+  for (const sheet of Object.keys(sheets)) sheets[sheet] = ((await read(sheet)).match(/\.astra-player[\w-]*/g) ?? []).length;
+  assert.ok(sheets['../astra-chrome.css'] > 10, 'player styles in astra-chrome.css');
+  for (const sheet of ['../astra-unified.css', '../astra-home.css', '../styles.css']) assert.equal(sheets[sheet], 0, sheet + ' must not duplicate player styles');
+  const chrome = await read('../astra-chrome.css');
+  assert.match(chrome, /\.astra-player-stage\{position:relative;aspect-ratio:16\/9/);
+  assert.match(chrome, /\.astra-player::backdrop\{background:rgba\(5,5,6,\.94\)\}/);
+  assert.match(chrome, /\.astra-player-close\{[^}]*min-height:44px/);
+  for (const page of ['index.html', 'our-work.html', 'our-work/book-trailers.html', 'our-work/author-websites.html', 'book-trailers.html', 'author-websites.html', 'discover-books.html', 'projects/queen-of-intelligence.html', 'projects/hide-and-seek.html']) {
+    const html = await read('../' + page);
+    if (/trailer-lightbox\.js|case-study-video\.js/.test(html)) assert.match(html, /href="\/astra-chrome\.css"/, page);
+  }
+});
+
+test('player shows close above the screen, title and quote link below, and announces open and close', async () => {
+  const source = await readFile(new URL('../trailer-lightbox.js', import.meta.url), 'utf8');
+  const markup = source.match(/dialog\.innerHTML = '([^']+)'/)[1];
+  const order = ['astra-player-close', 'astra-player-stage', 'astra-player-title', 'astra-player-cta'].map((cls) => markup.indexOf(cls));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.ok(order.every((index) => index > 0));
+  assert.match(markup, /href="\/\?intent=quote&amp;service=trailer&amp;source=trailer-work#start">Request a trailer quote/);
+  assert.match(source, /aria-labelledby', 'astra-player-title'/);
+  assert.match(source, /stage\.replaceChildren\(\);\s*document\.dispatchEvent\(new CustomEvent\('astra:player', \{ detail: \{ open: false \} \}\)\);\s*opener\?\.focus/);
+  assert.match(source, /dialog\.showModal\(\);\s*document\.dispatchEvent\(new CustomEvent\('astra:player', \{ detail: \{ open: true \} \}\)\);/);
+  const home = await readFile(new URL('../script.js', import.meta.url), 'utf8');
+  assert.match(home, /document\.addEventListener\("astra:player"/);
+  assert.match(home, /heldByPlayer = true;/);
+});

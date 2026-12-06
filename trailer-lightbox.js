@@ -32,14 +32,19 @@ if (typeof document !== 'undefined' && typeof HTMLDialogElement !== 'undefined')
     dialog = document.createElement('dialog');
     dialog.className = 'astra-player';
     dialog.setAttribute('aria-labelledby', 'astra-player-title');
-    dialog.innerHTML = '<div class="astra-player-inner"><div class="astra-player-bar"><p id="astra-player-title"></p><button type="button" class="astra-player-close" aria-label="Close trailer">Close <span aria-hidden="true">✕</span></button></div><div class="astra-player-stage"></div><p class="astra-player-cta">Want a trailer like this for your book? <a href="/?intent=quote&amp;service=trailer&amp;source=trailer-work#start">Request a trailer quote</a></p></div>';
+    dialog.innerHTML = '<div class="astra-player-inner"><div class="astra-player-bar"><button type="button" class="astra-player-close" aria-label="Close trailer">Close <span aria-hidden="true">✕</span></button></div><div class="astra-player-stage"></div><div class="astra-player-meta"><p class="astra-player-title" id="astra-player-title"></p><p class="astra-player-cta">Want a trailer like this for your book? <a href="/?intent=quote&amp;service=trailer&amp;source=trailer-work#start">Request a trailer quote</a></p></div></div>';
     document.body.append(dialog);
     stage = dialog.querySelector('.astra-player-stage');
     heading = dialog.querySelector('#astra-player-title');
     dialog.querySelector('.astra-player-close').addEventListener('click', () => dialog.close());
     dialog.querySelector('.astra-player-cta a').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
-    dialog.addEventListener('close', () => { stage.replaceChildren(); opener?.focus({ preventScroll: true }); });
+    // Closing removes the iframe, which stops playback; focus returns to the link that opened it.
+    dialog.addEventListener('close', () => {
+      stage.replaceChildren();
+      document.dispatchEvent(new CustomEvent('astra:player', { detail: { open: false } }));
+      opener?.focus({ preventScroll: true });
+    });
   };
 
   document.addEventListener('click', (event) => {
@@ -61,5 +66,6 @@ if (typeof document !== 'undefined' && typeof HTMLDialogElement !== 'undefined')
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     stage.replaceChildren(frame);
     dialog.showModal();
+    document.dispatchEvent(new CustomEvent('astra:player', { detail: { open: true } }));
   });
 }

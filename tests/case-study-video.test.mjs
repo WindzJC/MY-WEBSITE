@@ -31,7 +31,7 @@ function setup(videoId) {
   return { handlers, frame: () => frame, count: () => created };
 }
 
-for (const id of ['fNwTSZKmpis']) {
+for (const id of ['fNwTSZKmpis', 'luX6gA05Si4']) {
   test(`${id}: inert until activation, privacy embed, one player`, () => {
     const state = setup(id);
     assert.equal(state.count(), 0);
@@ -59,4 +59,14 @@ test('unrecognized video ID fails closed', () => {
   const state = setup('unverified-video');
   state.handlers.poster();
   assert.equal(state.count(), 0);
+});
+
+test('every case-study player video is allowed here and in the shared trailer list', async () => {
+  const { ASTRA_TRAILERS } = await import('../trailer-lightbox.js');
+  for (const page of ['hide-and-seek', 'queen-of-intelligence']) {
+    const html = readFileSync(new URL(`../projects/${page}.html`, import.meta.url), 'utf8');
+    const id = html.match(/data-video-id="([^"]+)"/)[1];
+    assert.ok(source.includes(`'${id}'`), page + ': inline player must allow ' + id);
+    assert.ok(ASTRA_TRAILERS.has(id), page);
+  }
 });
