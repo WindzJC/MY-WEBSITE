@@ -24,7 +24,7 @@ test("published trailers use existing click-to-play player and proof destination
   for (const href of ["/projects/hide-and-seek", "/projects/queen-of-intelligence", "/our-work/book-trailers", "#trailer-pricing"]) assert.ok(section.includes('href="' + href + '"'));
   assert.equal((section.match(/class="as-button primary"/g) ?? []).length, 1);
   assert.match(page, /<section class="as-section as-pricing-section" id="trailer-pricing"/);
-  assert.match(page, /<strong>\$999 <small>USD<\/small><\/strong>/);
-  assert.match(page, /href="\/\?intent=quote&amp;service=Book%20promotion%20%2F%20trailer#start"/);
+  assert.match(page, /<strong><span class="promo-only">\$949 <del class="was"><span class="sr-only">Regular price <\/span>\$999<\/del><\/span><span class="regular-only">\$999<\/span> <small>USD<\/small><\/strong>/);
+  assert.match(page, /href="\/\?intent=quote&amp;service=Book%20promotion%20%2F%20trailer&amp;source=trailer-quote#start"/);
   assert.match(page, /src="\/trailer-lightbox.js"/);
 });

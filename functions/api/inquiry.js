@@ -1,3 +1,5 @@
+import { INQUIRY_SOURCES, SERVICES, serviceKey } from "../../inquiry-services.js";
+
 const RESEND_API_URL = "https://api.resend.com/emails";
 const INTERNAL_FROM = "Astra Website <website@send.astraproductions.co>";
 const CONFIRMATION_FROM = "Astra Productions <website@send.astraproductions.co>";
@@ -14,6 +16,8 @@ const LIMITS = {
   book_link: 1000,
   service: 160,
   inquiry_type: 16,
+  inquiry_version: 8,
+  inquiry_source: 64,
   message: 5000,
   deadline: 200,
   company: 200,
@@ -132,37 +136,39 @@ async function buildRateLimitKey(request, email) {
 const REQUEST_TYPES = {
   review: {
     label: "Free 3-point review",
-    subject: "New Astra free review",
     confirmation: "Thanks for requesting a free three-point review. We received your information and will review the book, its online presence and the next steps interested readers can take.",
   },
   concept: {
     label: "Free homepage concept request",
-    subject: "New Astra homepage concept request",
     confirmation: "Thanks for requesting a complimentary homepage concept. We received your information and will review your project to confirm whether it's a fit before creating a concept inspired by your book. There is no charge and no obligation.",
   },
   quote: {
     label: "Project quote request",
-    subject: "New Astra quote request",
     confirmation: "Thanks for requesting a project quote. We received your information and will review the scope to discuss what would be involved before giving you a price and schedule.",
+  },
+  general: {
+    label: "General inquiry (guidance requested)",
+    confirmation: "Thanks for getting in touch. We received your message and will reply with our thoughts on where to start. There is no charge and no obligation.",
   },
 };
 
 function inquiryRows(data, meta) {
   return [
+    ["Service", data.service],
     ["Name", data.user_name],
     ["Email", data.user_email],
-    ["Author website", data.author_website || "Not provided"],
-    ["Book title / official link", data.book_link],
     ["Request type", REQUEST_TYPES[data.inquiry_type].label],
-    ["Assessment focus", data.service],
-    ["Context / message", data.message || "Not provided"],
-    ["Timeline", data.deadline || "Not provided"],
-    ["Company", data.company || "Not provided"],
-    ["Genre", data.genre || "Not provided"],
-    ["Additional notes", data.extra_notes || "Not provided"],
+    ["Book title / official link", data.book_link],
+    ["Author website", data.author_website],
+    ["Timeline", data.deadline],
+    ["Company", data.company],
+    ["Genre", data.genre],
+    ["Message", data.message],
+    ["Additional notes", data.extra_notes],
+    ["Inquiry source (website CTA)", data.inquiry_source],
     ["Request ID", meta.requestId],
     ["Submitted", meta.submittedAt],
-  ];
+  ].filter(([, value]) => value);
 }
 
 function buildInternalText(data, meta) {
@@ -184,7 +190,7 @@ function buildInternalHtml(data, meta) {
 
 function buildConfirmationText(data) {
   const description = REQUEST_TYPES[data.inquiry_type].confirmation;
-  return "Hi " + data.user_name + "\n\n" + description + "\n\nBook / project: " + data.book_link
+  return "Hi " + data.user_name + "\n\n" + description + (data.book_link ? "\n\nBook / project: " + data.book_link : "")
     + "\n\nIf we need more details, we'll reply to this email. Nothing is charged through the form."
     + "\n\nAstra Productions\nCinematic book trailers and author websites\nhttps://astraproductions.co/";
 }
@@ -192,8 +198,9 @@ function buildConfirmationText(data) {
 function buildConfirmationHtml(data) {
   const description = REQUEST_TYPES[data.inquiry_type].confirmation;
   return '<!doctype html><html><body style="font-family:Arial,sans-serif;color:#111827;line-height:1.6"><p>Hi ' + escapeHtml(data.user_name)
-    + '</p><p>' + description + '</p><p><strong>Book / project:</strong> ' + escapeHtml(data.book_link)
-    + '</p><p>If we need more details, we will reply to this email. Nothing is charged through the form.</p>'
+    + '</p><p>' + description + '</p>'
+    + (data.book_link ? '<p><strong>Book / project:</strong> ' + escapeHtml(data.book_link) + '</p>' : '')
+    + '<p>If we need more details, we will reply to this email. Nothing is charged through the form.</p>'
     + '<p><strong>Astra Productions</strong><br>Cinematic book trailers and author websites<br>'
     + '<a href="https://astraproductions.co/">astraproductions.co</a></p></body></html>';
 }
@@ -256,12 +263,25 @@ export async function onRequest(context) {
   if (data.inquiry_type && !Object.hasOwn(REQUEST_TYPES, data.inquiry_type)) {
     return json({ ok: false, error: "Invalid request type." }, 400);
   }
-  // Older forms without this field remain compatible with the free review route.
+  // Older forms without this field keep their original free review route; current forms send "general" instead.
   data.inquiry_type ||= "review";
 
-  if (!data.user_name || !data.user_email || !data.book_link || !data.service) {
-    return json({ ok: false, error: "Please complete the required fields." }, 400);
+  const selectedService = serviceKey(data.service);
+  const currentForm = data.inquiry_version === "2";
+  if (!data.user_name || !data.user_email || !data.service) {
+    return json({ ok: false, error: "Please enter your name and email and choose a service." }, 400);
   }
+  if (currentForm && !selectedService) {
+    return json({ ok: false, error: "Please choose a service from the list." }, 400);
+  }
+  if (currentForm && data.inquiry_type === "concept" && selectedService !== "website") {
+    return json({ ok: false, error: "The complimentary homepage concept is available for Author Website inquiries." }, 400);
+  }
+  if ((!currentForm || data.inquiry_type === "concept") && !data.book_link) {
+    return json({ ok: false, error: "Please share a book title or link." }, 400);
+  }
+  data.service = SERVICES[selectedService] || data.service;
+  data.inquiry_source = Object.hasOwn(INQUIRY_SOURCES, data.inquiry_source) ? INQUIRY_SOURCES[data.inquiry_source] : "";
 
   if (!emailLooksValid(data.user_email)) {
     return json({ ok: false, error: "Please enter a valid email address." }, 400);
@@ -297,7 +317,7 @@ export async function onRequest(context) {
         from: INTERNAL_FROM,
         to: [INTERNAL_RECIPIENT],
         reply_to: data.user_email,
-        subject: REQUEST_TYPES[data.inquiry_type].subject + " — " + safeSubjectName(data.user_name),
+        subject: "New Astra inquiry — " + safeSubjectName(data.service) + " — " + safeSubjectName(data.user_name),
         text: buildInternalText(data, meta),
         html: buildInternalHtml(data, meta),
       },
@@ -329,7 +349,7 @@ export async function onRequest(context) {
         from: CONFIRMATION_FROM,
         to: [data.user_email],
         reply_to: INTERNAL_RECIPIENT,
-        subject: "We received your Astra project review request",
+        subject: "We received your Astra inquiry",
         text: buildConfirmationText(data),
         html: buildConfirmationHtml(data),
       },

@@ -500,3 +500,19 @@ body:has(.astra-player[open]){overflow:hidden}
 #trailer-pricing .as-price-layout>*{min-width:0}
 #trailer-pricing .as-textlink{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:480px){.as-trailer-service .as-service-hero h1{font-size:clamp(30px,10.5vw,45px)}}
+
+/* Reader path (moved from the homepage into Author Websites). */
+.as-reader-path{margin-top:56px;border-top:1px solid var(--as-line);padding-top:32px}
+.as-reader-path ol{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.as-reader-path li b{display:block;font:400 26px/1.15 "Instrument Serif",Georgia,serif;color:#fff;margin-bottom:8px}
+.as-reader-path li span{display:block;color:var(--as-muted);font-size:16px;line-height:1.6}
+.as-reader-path>p:last-child{margin-top:26px;font-size:17px;color:#e9eef3;max-width:44em}
+@media(max-width:760px){.as-reader-path ol{grid-template-columns:1fr;gap:18px}}
+/* Buttons: flat accent instead of gradient, matching the homepage. */
+.as-button.primary{background:#6fd6ee;border-color:#6fd6ee;color:#062a33}
+.as-button.primary:hover{filter:none;background:#8fe0f2}
+
+/* December Special on service-page price panels. */
+.as-price-panel>strong del.was{font:700 32px/1 "Barlow Condensed",Impact,sans-serif;color:#8abbd1;opacity:1}
+.as-price-panel .promo-note{margin:4px 0 14px;font-size:14px;color:#c1d1e0}
+.as-price-panel .promo-tag{color:#77defa;font-size:11.5px}

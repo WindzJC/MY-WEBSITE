@@ -1,52 +1,131 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import vm from "node:vm";
+import { loadPromo, promoPricing } from "../vite.config.js";
 
-const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const authorWebsites = await readFile(new URL("../author-websites.html", import.meta.url), "utf8");
+const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+const homepage = await read("index.html");
+const authorWebsites = await read("author-websites.html");
+const bookTrailers = await read("book-trailers.html");
 
-const jsonLdBlocks = [...homepage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
-  .map((match) => JSON.parse(match[1]));
-const service = jsonLdBlocks
-  .flatMap((block) => block["@graph"] ?? [])
-  .find((entry) => entry["@type"] === "Service" && entry["@id"]?.endsWith("#author-services"));
+const graphOf = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+  .flatMap((match) => JSON.parse(match[1])["@graph"] ?? []);
+const serviceOf = (html) => graphOf(html).find((entry) => entry["@type"] === "Service" && entry["@id"]?.endsWith("#author-services"));
+const service = serviceOf(homepage);
+const pricing = homepage.match(/<section class="pricing" id="pricing"[\s\S]*?<\/section>/)?.[0] ?? "";
+const serviceRows = [...pricing.matchAll(/<article class="service" id="([^"]+)"[\s\S]*?<\/article>/g)];
+const bundleCard = pricing.match(/<article class="bundle"[\s\S]*?<\/article>/)?.[0] ?? "";
+const listPrice = (offer) => offer.priceSpecification?.find((spec) => spec.priceType === "https://schema.org/ListPrice")?.price;
+const usd = (n) => "$" + Number(n).toLocaleString("en-US");
 
-test("homepage advertises the approved prices and savings", () => {
-  for (const text of ["$899", "$699", "$999", "$1,499", "$1,699", "$1,898", "SAVE $199"]) {
-    assert.match(homepage, new RegExp(text.replace("$", "\\$")));
-  }
-  assert.doesNotMatch(homepage, /\$299\b/);
-  assert.match(homepage, /<del>\$1,898<\/del> when purchased separately/);
-  assert.match(homepage, /WEBSITE \+ TRAILER BUNDLE/);
-  assert.doesNotMatch(homepage, /limited[- ]time/i);
-  assert.doesNotMatch(homepage, /countdown|last chance|validThrough/i);
+const REGULAR = { "Author Website": 899, "Cinematic Book Trailer": 999, "Cinematic Author Film": 1499, "Original Illustrated Book Cover": 699, "Website + Trailer Bundle": 1699 };
+const DECEMBER = { "Author Website": 749, "Cinematic Book Trailer": 949, "Cinematic Author Film": 1499, "Original Illustrated Book Cover": 449, "Website + Trailer Bundle": 1499 };
+
+test("December special is labelled once, with its end date, inside the pricing section", () => {
+  assert.equal((homepage.match(/December Special/g) ?? []).length, 1);
+  assert.match(pricing, /<p class="promo-note promo-only"><span class="promo-tag">December Special<\/span> Special pricing available through December 31, 2026\.<\/p>/);
+  assert.doesNotMatch(homepage, /limited[- ]time|countdown|last chance|hurry|validThrough/i);
+  assert.doesNotMatch(homepage, /\$299\b|\$2,199|\$499\b|Essentials/);
 });
 
-test("structured offers match the customer-facing prices", () => {
+test("structured offers carry December prices, the last valid day and regular list prices", () => {
   assert.ok(service, "author services JSON-LD is present");
-  const prices = Object.fromEntries(service.offers.map((offer) => [offer.name, offer.price]));
-  assert.deepEqual(prices, {
-    "Author Website": "899",
-    "Cinematic Book Trailer": "999",
-    "Website + Trailer Bundle": "1699",
-    "Original Illustrated Book Cover": "699",
-    "Cinematic Author Film": "1499",
-  });
+  for (const offer of service.offers) {
+    assert.equal(Number(offer.price), DECEMBER[offer.name], offer.name);
+    if (DECEMBER[offer.name] === REGULAR[offer.name]) {
+      assert.equal(offer.priceValidUntil, undefined, offer.name);
+      assert.equal(offer.priceSpecification, undefined, offer.name);
+    } else {
+      assert.equal(offer.priceValidUntil, "2026-12-31", offer.name);
+      assert.equal(Number(listPrice(offer)), REGULAR[offer.name], offer.name);
+    }
+    assert.doesNotMatch(offer.description, /\$\d/, "descriptions stay correct after December");
+  }
+  assert.deepEqual(service.offers.map((offer) => offer.name).sort(), Object.keys(REGULAR).sort());
+  assert.ok(!service.serviceType.includes("Strategic author audit"), "retired free review is not advertised as a service");
 });
 
-test("every visible standalone price matches its structured offer", () => {
-  const offers = Object.fromEntries(service.offers.map((offer) => [offer.name, offer.price]));
-  const prices = homepage.match(/<div class="ah-prices"[\s\S]*?<p class="ah-fine">/)[0];
-  const cards = [...prices.matchAll(/<article(?! class="is-featured ah-bundle")[^>]*>\s*<h3>([^<]+)<\/h3>\s*<p class="ah-price"><small>[^<]+<\/small>\$([\d,]+)<\/p>/g)];
-  assert.equal(cards.length, 4, "four standalone pricing cards");
-  for (const [, name, price] of cards) assert.equal(offers[name], price.replace(",", ""), name);
-  const serviceCards = [...homepage.match(/<section class="astra-cinema-services"[\s\S]*?<\/section>/)[0].matchAll(/<strong>([^<]+)<\/strong><span class="ah-service-price">Starting at \$([\d,]+) USD/g)];
-  assert.deepEqual(serviceCards.map(([, , price]) => price).sort(), ["1,499", "699", "899", "999"]);
+test("every visible price matches its structured offer, with regular prices struck through", () => {
+  const offers = Object.fromEntries(service.offers.map((offer) => [offer.name, offer]));
+  const names = [];
+  for (const [row] of serviceRows) {
+    const name = row.match(/<h3 id="[^"]+">([^<]+)<\/h3>/)[1];
+    names.push(name);
+    const price = row.match(/<p class="service-price">[\s\S]*?<\/p>/)[0];
+    if (DECEMBER[name] === REGULAR[name]) {
+      assert.equal(price, `<p class="service-price"><small>From</small><span class="amount">${usd(REGULAR[name])}</span></p>`, name);
+      continue;
+    }
+    assert.ok(price.includes(`<span class="promo-only"><span class="amount">${usd(offers[name].price)}</span> <del class="was"><span class="sr-only">Regular price </span>${usd(listPrice(offers[name]))}</del></span>`), name);
+    assert.ok(price.includes(`<span class="regular-only amount">${usd(REGULAR[name])}</span>`), name);
+  }
+  assert.deepEqual(names, ["Author Website", "Cinematic Book Trailer", "Cinematic Author Film", "Original Illustrated Book Cover"]);
 });
 
-test("author website service page uses the approved one-time starting price", () => {
-  assert.match(authorWebsites, /<strong>\$899 <small>USD<\/small><\/strong>/);
-  assert.match(authorWebsites, /Website design and development from \$899, paid once for the agreed scope/);
+test("bundle savings hold at both December and regular prices", () => {
+  for (const [prices, compareText] of [[DECEMBER, "when purchased separately at December prices"], [REGULAR, "when purchased separately"]]) {
+    const total = prices["Author Website"] + prices["Cinematic Book Trailer"];
+    assert.equal(total - prices["Website + Trailer Bundle"], 199, "the approved $199 saving");
+    const shown = prices === DECEMBER ? `${usd(total)} ${compareText}` : `<del>${usd(total)}</del> ${compareText}`;
+    assert.ok(bundleCard.includes(shown), shown);
+  }
+  assert.ok(bundleCard.includes('<p class="bundle-price"><span class="promo-only">$1,499 <del class="was"><span class="sr-only">Regular price </span>$1,699</del></span><span class="regular-only">$1,699</span></p>'));
+  assert.ok(bundleCard.includes('<p class="bundle-save">SAVE $199</p>'));
+  assert.match(bundleCard, /href="#start" data-service="bundle" data-inquiry-intent="quote"/);
+  const offer = service.offers.find((o) => o.name === "Website + Trailer Bundle");
+  assert.match(offer.description, /saving 199 USD compared with buying both separately/);
+  // $1,499 is the author film price and the December bundle price only; $399/$599 savings and prices stay retired.
+  const elsewhere = homepage
+    .replace(/<article class="service" id="author-film-pricing"[\s\S]*?<\/article>/, "")
+    .replace(/<p class="bundle-price">[\s\S]*?<\/p>/, "")
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, "");
+  assert.doesNotMatch(elsewhere, /\$1,499\b|SAVE \$399\b|\$599\b/);
+});
+
+test("each service shows its benefit, price, visible limits, deliverables and a relevant inquiry action", () => {
+  const expected = {
+    "website-pricing": ['data-service="website" data-inquiry-intent="concept"', "Request a free homepage concept"],
+    "trailer-service": ['data-service="trailer" data-inquiry-intent="quote"', "Request a trailer quote"],
+    "author-film-pricing": ['data-service="film" data-inquiry-intent="quote"', "Request an author film quote"],
+    "cover-pricing": ['data-service="cover" data-inquiry-intent="quote"', "Request a cover quote"],
+  };
+  for (const [row, id] of serviceRows) {
+    const [attrs, label] = expected[id];
+    assert.match(row, /<p class="service-benefit">[^<]{40,}<\/p>/, id);
+    assert.match(row, /<p class="service-terms">[^<]{30,}<\/p>/, id);
+    assert.match(row, /<details class="service-details">\s*<summary>What’s included<\/summary>\s*<ul>(<li>[^<]+<\/li>){5,}<\/ul>/, id);
+    assert.ok(row.includes(`href="#start" ${attrs}`), id);
+    assert.ok(row.includes(`>${label} <span aria-hidden="true">→</span></a>`), id);
+  }
+});
+
+test("website pricing keeps its material terms visible, not only inside details", () => {
+  const website = serviceRows.find(([, id]) => id === "website-pricing")[0];
+  const terms = website.match(/<p class="service-terms">([^<]+)<\/p>/)[1];
+  for (const text of ["One-time fee for the agreed scope", "No Astra monthly subscription", "Two revision rounds", "30 days of post-launch bug fixes", "Domain and hosting are separate"]) {
+    assert.ok(terms.includes(text), text);
+  }
+  assert.match(website, /Two standard revision rounds included/);
+  assert.match(website, /Ownership and handoff follow the agreed terms/);
+  assert.match(website, /additional functionality and later updates are quoted first/);
+  assert.match(website, /href="\/author-websites"/);
+  assert.match(pricing, /Larger or more complex website projects are quoted according to their requirements\./);
+  assert.match(pricing, /Trailers are editing-led; we don’t offer live-action filming\./);
+});
+
+test("service pages show the same December and regular prices with the end date", () => {
+  assert.match(authorWebsites, /<strong><span class="promo-only">\$749 <del class="was"><span class="sr-only">Regular price <\/span>\$899<\/del><\/span><span class="regular-only">\$899<\/span> <small>USD<\/small><\/strong>/);
+  assert.match(authorWebsites, /Website design and development from <span class="promo-only">\$749 \(regularly \$899\)<\/span><span class="regular-only">\$899<\/span>, paid once for the agreed scope/);
+  assert.match(bookTrailers, /<strong><span class="promo-only">\$949 <del class="was"><span class="sr-only">Regular price <\/span>\$999<\/del><\/span><span class="regular-only">\$999<\/span> <small>USD<\/small><\/strong>/);
+  for (const page of [authorWebsites, bookTrailers]) {
+    assert.match(page, /Special pricing available through December 31, 2026\./);
+    assert.match(page, /<script src="\/promo-pricing\.js"><\/script>[\s\S]*<\/head>/);
+  }
+  assert.match(homepage, /<\/script>\s*<script src="\/promo-pricing\.js"><\/script>[\s\S]*<\/head>/, "runs after structured data, before the page renders");
+});
+
+test("author website service page keeps its terms", () => {
   assert.match(authorWebsites, /Domain registration, renewal and any paid hosting are separate/);
   assert.match(authorWebsites, /Two standard revision rounds included/);
   assert.match(authorWebsites, /30 days of post-launch bug fixes/);
@@ -57,42 +136,59 @@ test("author website page CTAs request the complimentary homepage concept", () =
   const ctas = [...authorWebsites.matchAll(/<a class="as-button primary" href="([^"]+)">([^<]+)/g)];
   assert.equal(ctas.length, 3);
   for (const [, href, label] of ctas) {
-    assert.equal(href, "/?intent=concept#start");
+    assert.equal(href, "/?intent=concept&amp;service=website&amp;source=website-concept#start");
     assert.match(label, /^REQUEST MY FREE HOMEPAGE CONCEPT/);
   }
-  assert.doesNotMatch(authorWebsites, /class="as-button primary"[^>]*>GET MY FREE REVIEW/);
+  assert.doesNotMatch(authorWebsites, /GET MY FREE REVIEW/);
   assert.match(authorWebsites, /See a bespoke homepage direction inspired by your books, with no obligation to proceed\./);
   assert.match(authorWebsites, /confirm it’s a fit before creating the concept/);
 });
 
-test("bundle comparison and savings are calculated from standalone offer prices", () => {
-  const prices = Object.fromEntries(service.offers.map(offer => [offer.name, Number(offer.price)]));
-  const total = prices["Author Website"] + prices["Cinematic Book Trailer"];
-  const bundle = prices["Website + Trailer Bundle"];
-  const savings = total - bundle;
-  const usd = n => "$" + n.toLocaleString("en-US");
-  const bundleCard = homepage.match(/<article class="is-featured ah-bundle">([\s\S]*?)<\/article>/)?.[1];
-  assert.ok(bundleCard, "bundle pricing card is present");
-  assert.ok(bundleCard.includes('<p class="ah-price ah-bundle-price">' + usd(bundle) + '</p>'));
-  assert.ok(bundleCard.includes('<del>' + usd(total) + '</del> when purchased separately'));
-  assert.ok(bundleCard.includes('<p class="ah-save">SAVE ' + usd(savings) + '</p>'));
-  assert.equal(savings, 199, "preserve the approved standard bundle savings");
-  const offer = service.offers.find(offer => offer.name === "Website + Trailer Bundle");
-  assert.ok(offer.description.includes(total + " USD, a saving of " + savings + " USD"));
-  // $1,499 was the previous bundle price; it may now appear only on the Cinematic Author Film.
-  assert.doesNotMatch(bundleCard, /1,499/);
-  const withoutFilm = homepage
-    .replace(/<article id="author-film-pricing">[\s\S]*?<\/article>/, "")
-    .replace(/<a class="astra-cinema-service is-author-film"[\s\S]*?<\/a>/, "");
-  assert.doesNotMatch(withoutFilm, /\$1,499\b|SAVE \$399\b|\$599\b/);
+test("regular pricing returns in the browser once December 31 ends in the visitor's time zone", async () => {
+  const source = await read("public/promo-pricing.js");
+  const promo = loadPromo();
+  assert.equal(promo.PROMO_LAST_DAY, "2026-12-31");
+  assert.ok(promo.isActive(new Date(2026, 11, 31, 23, 59, 59)));
+  assert.ok(!promo.isActive(new Date(2027, 0, 1, 0, 0, 0)));
+  const RealDate = Date;
+  const dated = (ms) => class extends RealDate { static now() { return ms; } };
+  // Run the real script against a minimal document on January 2, 2027.
+  const scripts = [...homepage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => ({ textContent: m[1] }));
+  const classes = new Set();
+  const document = { documentElement: { classList: { add: (c) => classes.add(c) } }, querySelectorAll: () => scripts };
+  vm.runInNewContext(source, { document, Date: dated(new RealDate(2027, 0, 2, 9).getTime()), JSON });
+  assert.ok(classes.has("promo-ended"));
+  const after = serviceOf(`<script type="application/ld+json">${scripts[0].textContent}</script>`);
+  for (const offer of after.offers) {
+    assert.equal(Number(offer.price), REGULAR[offer.name], offer.name);
+    assert.equal(offer.priceValidUntil, undefined);
+    assert.equal(offer.priceSpecification, undefined);
+  }
+  // Late on December 31 the script leaves the page alone.
+  const untouched = new Set();
+  vm.runInNewContext(source, { document: { documentElement: { classList: { add: (c) => untouched.add(c) } }, querySelectorAll: () => [] }, Date: dated(new RealDate(2026, 11, 31, 23, 30).getTime()), JSON });
+  assert.equal(untouched.size, 0);
+  const css = await read("astra-chrome.css");
+  assert.match(css, /\.regular-only\{display:none\}/);
+  assert.match(css, /\.promo-ended \.promo-only\{display:none!important\}/);
+  assert.match(css, /\.promo-ended \.regular-only\{display:revert\}/);
 });
 
-test("cinematic author film is a standalone service from $1,499 with a quote CTA", () => {
-  const card = homepage.match(/<article id="author-film-pricing">([\s\S]*?)<\/article>/)?.[1];
+test("builds made after December ship regular pricing; December builds keep the special", () => {
+  const january = promoPricing(new Date("2027-01-01T12:00:00Z")).transformIndexHtml(homepage);
+  assert.match(january, /<html lang="en" class="promo-ended">/);
+  for (const offer of serviceOf(january).offers) assert.equal(Number(offer.price), REGULAR[offer.name], offer.name);
+  assert.equal(promoPricing(new Date("2027-01-01T11:59:00Z")).transformIndexHtml(homepage), homepage, "still December somewhere");
+  assert.equal(promoPricing(new Date("2026-12-07T00:00:00Z")).transformIndexHtml(homepage), homepage);
+});
+
+test("cinematic author film is unchanged at $1,499 with a quote CTA", () => {
+  const card = serviceRows.find(([, id]) => id === "author-film-pricing")?.[0];
   assert.ok(card);
-  assert.match(card, /<h3>Cinematic Author Film<\/h3>/);
-  assert.match(card, /<p class="ah-price"><small>Starting at<\/small>\$1,499<\/p>/);
-  assert.match(card, /Let readers discover the person behind your books\. A personalized cinematic film exploring your life, inspirations, writing journey and body of work\./);
+  assert.match(card, /<h3 id="svc-film">Cinematic Author Film<\/h3>/);
+  assert.match(card, /<p class="service-price"><small>From<\/small><span class="amount">\$1,499<\/span><\/p>/);
+  assert.doesNotMatch(card, /promo-only|<del/);
+  assert.match(card, /Introduce readers to the person, experiences, purpose and creative journey behind your body of work\./);
   for (const item of [
     "In-depth author and bibliography research",
     "Original narrative development and script",
@@ -104,10 +200,7 @@ test("cinematic author film is a standalone service from $1,499 with a quote CTA
   ]) assert.ok(card.includes(`<li>${item}</li>`), item);
   assert.match(card, /Film duration, catalogue coverage, asset requirements, revisions and delivery formats are confirmed in your quote\. Paid advertising, ongoing marketing and on-location filming are not included\./);
   assert.doesNotMatch(card, /custom quote|guarantee|unlimited/i);
-  const cta = card.match(/<a [^>]*data-service="([^"]+)"[^>]*>REQUEST AN AUTHOR FILM QUOTE/);
-  assert.ok(cta, "author film CTA");
-  assert.match(cta[0], /href="#start" data-inquiry-intent="quote"/);
-  assert.match(homepage, new RegExp(`<option value="${cta[1]}">Cinematic author film</option>`));
+  assert.match(homepage, /<option value="film">Cinematic Author Film<\/option>/);
   assert.doesNotMatch(homepage, /introduction film|Custom quote/i);
   assert.ok(service.serviceType.includes("Cinematic author film production"));
   assert.ok(!service.offers.some((offer) => /film/i.test(offer.name) && /bundle/i.test(offer.name)), "no author film bundle");

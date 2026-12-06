@@ -1,107 +1,143 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { trailerIdFrom } from "../trailer-lightbox.js";
 
-const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const homepageScript = await readFile(new URL("../script.js", import.meta.url), "utf8");
+const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+const homepage = await read("index.html");
+const homepageScript = await read("script.js");
 
-const section = (classOrId, endTag = "section") => {
-  const pattern = classOrId.startsWith("#")
-    ? new RegExp(`<section[^>]*id="${classOrId.slice(1)}"[\\s\\S]*?<\\/${endTag}>`)
-    : new RegExp(`<section[^>]*class="[^"]*${classOrId}[^"]*"[\\s\\S]*?<\\/${endTag}>`);
-  return homepage.match(pattern)?.[0] ?? "";
-};
+const section = (id) => homepage.match(new RegExp(`<section[^>]*id="${id}"[\\s\\S]*?<\\/section>`))?.[0] ?? "";
+const PAGES = ["index.html", "author-websites.html", "book-trailers.html", "our-work.html", "our-work/author-websites.html", "our-work/book-trailers.html", "discover-books.html", "privacy/index.html", "projects/hide-and-seek.html", "projects/queen-of-intelligence.html", "thank-you.html"];
 
-test("first screen states what Astra does and the primary next step", () => {
-  const hero = section("astra-cinema-hero");
-  assert.match(hero, /<span>YOUR BOOKS\. YOUR STORY\.<\/span><span>YOUR OWN WEBSITE\.<\/span>/);
-  assert.match(hero, /We help authors connect with readers, bring their stories to life, and make their books easier to discover and explore through bespoke author websites, cinematic book trailers, author films, and distinctive book covers\./);
-  assert.match(hero, /href="#start" data-inquiry-intent="concept"[^>]*>REQUEST A FREE HOMEPAGE CONCEPT/);
-  assert.match(hero, /href="\/our-work"[^>]*>VIEW OUR WORK/);
-  assert.match(hero, /See the creative direction before deciding\. No charge or obligation\./);
-  assert.match(hero, /Play The Queen of Intelligence book trailer/);
-  assert.equal((hero.match(/is-primary/g) ?? []).length, 1, "one primary hero action");
-  assert.ok(hero.indexOf("REQUEST A FREE HOMEPAGE CONCEPT") < hero.indexOf("VIEW OUR WORK"), "concept is the primary hero action");
+test("the homepage has seven sections, each answering one author question, in order", () => {
+  const main = homepage.match(/<main id="main">([\s\S]*?)<\/main>/)[1];
+  const ids = [...main.matchAll(/<section class="[^"]+" id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["overview", "work", "pricing", "process", "about", "faq", "start"]);
+  const headings = [...main.matchAll(/<h2 id="[^"]+">([^<]+)<\/h2>/g)].map((m) => m[1]);
+  assert.deepEqual(headings, [
+    "Made for one author at a time.",
+    "What we make, and what it costs.",
+    "Three simple steps.",
+    "Personal attention, from first message to final file.",
+    "What authors ask us.",
+    "Tell us about your book",
+  ]);
+  assert.equal((homepage.match(/<h1[ >]/g) ?? []).length, 1);
 });
 
-test("homepage proof balances real trailers with accurately labeled website work", () => {
-  const proof = section("astra-cinema-featured");
-  assert.match(proof, /COMMISSIONED AUTHOR WEBSITE/);
-  assert.match(proof, /Jeffery Sealing/);
-  assert.match(proof, /Robert S\. Maiden/);
-  assert.match(proof, /David Graham/);
-  assert.equal((proof.match(/<small>HOMEPAGE CONCEPT<\/small>/g) ?? []).length, 2);
-  assert.doesNotMatch(proof, /ah-proof-facts|author website projects<\/span>/);
-  assert.equal((proof.match(/COMMISSIONED AUTHOR WEBSITE/g) ?? []).length, 1);
-  assert.ok(proof.indexOf('COMMISSIONED AUTHOR WEBSITE') < proof.indexOf('BOOK TRAILER'), 'commissioned author proof precedes the trailer');
-  assert.doesNotMatch(proof, /CLIENT WEBSITE[^<]*Robert S\. Maiden|CLIENT WEBSITE[^<]*David Graham/i);
+test("the hero leads with value and offers one primary action", () => {
+  const hero = section("overview");
+  assert.match(hero, /<h1 id="hero-title">Make them feel <em>the story\.<\/em><\/h1>/);
+  assert.match(hero, /An independent studio helping readers discover your books, feel your stories and meet the author behind them: bespoke websites, cinematic trailers, author films and original covers\./);
+  assert.ok(hero.indexOf('class="lede"') < hero.indexOf('class="cta"'), "the benefit sentence precedes the action");
+  assert.equal((hero.match(/class="cta"/g) ?? []).length, 1, "one primary call to action");
+  assert.match(hero, /<a class="cta" href="#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept"[^>]*>Request a Free Homepage Concept/);
+  assert.match(hero, /<strong>No charge\. No obligation\.<\/strong> For eligible author-website projects/);
+  assert.match(hero, /a concept, not a complete free website/);
+  // Stills only from published trailers, with an accessible pause control that starts hidden until JS runs.
+  for (const [, src] of hero.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.match(src, /^\/cinema\/hero\/(hide|kovalenko|girl)-(wide|4x3)\.webp$/);
+  assert.match(hero, /<button class="reel-toggle" type="button" aria-pressed="false" data-reel-toggle hidden>/);
+  const trailerLinks = [...hero.matchAll(/data-href="([^"]+)"/g)].map((m) => trailerIdFrom(m[1]));
+  assert.deepEqual(trailerLinks, ["luX6gA05Si4", "YJNUH5L8cFc", "96weNjdV0A4"]);
+  assert.doesNotMatch(homepage, /astra-cinema-strap|aria-label="What we create"/, "redundant service strip removed");
 });
 
-test("four core services use the approved public offer names", () => {
-  const services = section("astra-cinema-services");
-  assert.match(services, /AUTHOR WEBSITES/);
-  assert.match(services, /CINEMATIC BOOK TRAILERS/);
-  assert.match(services, /ORIGINAL ILLUSTRATED BOOK COVER/);
-  assert.match(services, /<strong>CINEMATIC AUTHOR FILM<\/strong><span class="ah-service-price">Starting at \$1,499 USD<\/span>/);
-  assert.match(services, /href="#author-film-pricing"/);
-  assert.match(homepage, /<span>CINEMATIC AUTHOR FILMS<\/span>/);
-  assert.doesNotMatch(services, /LAUNCH GRAPHICS|Cover &amp; Launch Graphics/i);
-  for (const price of [899, 999, 699]) assert.match(services, new RegExp(`Starting at \\$${price} USD`));
-  assert.match(services, /Promotional graphics quoted separately/);
+test("Our Work shows commissioned work, labelled concepts and published trailers with one portfolio link", () => {
+  const work = section("work");
+  assert.equal((work.match(/Commissioned author website/g) ?? []).length, 1);
+  assert.match(work, /jeffery-sealing-website\.pages\.dev/);
+  assert.match(work, /25 books\. Two author names\. One clear home/);
+  const concepts = [...work.matchAll(/<p class="label is-concept">Homepage concept<\/p>\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
+  assert.deepEqual(concepts, ["Robert S. Maiden", "David Graham"]);
+  assert.ok(work.indexOf("Commissioned author website") < work.indexOf("Homepage concept"));
+  const trailers = [...work.matchAll(/<a class="film" href="([^"]+)"[^>]*aria-label="Watch [^"]+"/g)].map((m) => trailerIdFrom(m[1]));
+  assert.deepEqual(trailers, ["luX6gA05Si4", "fNwTSZKmpis", "YJNUH5L8cFc"], "a short, three-film preview");
+  assert.equal((work.match(/<article class="site /g) ?? []).length, 3, "one compact row of three websites");
+  assert.equal((work.match(/href="\/our-work[^"]*"/g) ?? []).length, 1, "one full-portfolio destination");
+  assert.match(work, /href="\/our-work"[^>]*>Explore Our Work/);
+  assert.doesNotMatch(homepage, /See what your author website could become|CLIENT WEBSITE/);
+  assert.doesNotMatch(work, /tony-abruzzo|One Sky|gilbride|ongkeko/i);
 });
 
-test("the first featured pair exposes a trailer and client website without duplicate cards", () => {
-  const pair = homepage.match(/<div class="astra-cinema-film-grid ah-featured-pair">([\s\S]*?)<\/div>/)?.[1];
-  assert.ok(pair);
-  assert.match(pair, /fNwTSZKmpis/);
-  assert.match(pair, /jeffery-sealing-website\.pages\.dev/);
-  assert.match(pair, /COMMISSIONED AUTHOR WEBSITE/);
-  assert.ok(pair.indexOf('Jeffery Sealing') < pair.indexOf('fNwTSZKmpis'), 'website first, trailer second');
-  assert.equal((homepage.match(/alt="Homepage of Jeffery Sealing’s author website"/g) ?? []).length, 1);
-  assert.doesNotMatch(homepage, /class="mobile-sticky-cta/);
+test("the free review, Lantern Keeper example, reader journey and spotlight leave the homepage", () => {
+  assert.doesNotMatch(homepage, /free (3-point |three-point )?review|3-point|three-point|Lantern Keeper|made-up novel/i);
+  assert.doesNotMatch(homepage, /id="reader-journey"|id="spotlight"|value="review"/);
 });
 
-test("reader journey is concise and does not promise sales", () => {
-  const journey = section("#reader-journey");
-  assert.equal((journey.match(/<li>/g) ?? []).length, 3);
-  for (const label of ["Discovery", "Interest", "A clear destination"]) assert.match(journey, new RegExp(label));
-  assert.match(journey, /does not create an audience by itself/i);
+test("website education moves to Author Websites and the spotlight to Discover Books", async () => {
+  const websites = await read("author-websites.html");
+  const path = websites.match(/<div class="as-reader-path">[\s\S]*?<\/div>/)?.[0] ?? "";
+  for (const step of ["Discovery", "Interest", "A clear destination"]) assert.match(path, new RegExp(`<b>${step}</b>`));
+  assert.match(path, /does not create an audience by itself/);
+  const books = await read("discover-books.html");
+  assert.match(books, /<section class="as-end-cta" id="author-spotlight">/);
+  assert.match(books, /always with the author’s approval/);
+  assert.match(books, /does not promise reach or sales/);
+  assert.match(await read("book-trailers.html"), /href="\/discover-books#author-spotlight"/);
 });
 
-test("how it works explains the concept path and keeps review and quote routes", () => {
-  const process = section("#process");
-  for (const step of ["Tell us about your book", "See a free homepage concept", "Review your quote", "Go ahead if you choose"]) {
-    assert.match(process, new RegExp(`<h3>${step}</h3>`));
-  }
-  assert.match(process, /If it’s a good fit/);
-  assert.match(process, /not a finished website/);
+test("how it works has three steps, explains the concept honestly and keeps a not-sure route", () => {
+  const process = section("process");
+  const steps = [...process.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
+  assert.deepEqual(steps, ["Tell us about your project", "Review the creative direction and proposal", "Approve the work when you’re ready"]);
+  assert.match(process, /one first-draft direction, not a complete website/);
   assert.match(process, /Nothing starts until you agree\./);
-  assert.match(process, /data-inquiry-intent="review">Ask for a free 3-point review/);
-  assert.match(process, /data-inquiry-intent="quote">request a project quote/);
-  assert.match(process, /<details class="ah-sample">/);
-  assert.match(process, /OPTIONAL EXAMPLE/);
-  assert.match(process, /made-up novel/);
+  assert.match(process, /href="#start" data-service="guidance" data-inquiry-source="home-guidance"/);
 });
 
-test("inquiry contract and legacy public anchors remain present", () => {
-  for (const id of ["overview", "work", "reader-journey", "services", "process", "pricing", "about", "faq", "start"]) {
-    assert.match(homepage, new RegExp(`id="${id}"`));
-  }
-  for (const name of ["bot_field", "inquiry_type", "user_name", "user_email", "author_website", "book_link", "service", "message", "deadline", "company", "genre", "extra_notes"]) {
-    assert.match(homepage, new RegExp(`name="${name}"`));
-  }
-  assert.match(homepage, /value="review" checked/);
-  assert.match(homepage, /value="concept"/);
-  assert.match(homepage, /value="quote"/);
-  const choices = [...homepage.matchAll(/name="inquiry_type" value="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(choices, ["review", "concept", "quote"]);
-  for (const label of ["Free 3-point review", "Request a free homepage concept", "Request a project quote"]) {
-    assert.match(homepage, new RegExp(`<strong>${label}</strong>`));
-  }
-  assert.match(homepage, /value="Book cover design">Original illustrated book cover/);
+test("about introduces the founder without unverified proof", () => {
+  const about = section("about");
+  assert.match(about, /independent creative studio founded by Windelle JC/);
+  assert.match(about, /We don’t promise bestsellers\./);
+  assert.match(about, /https:\/\/www\.youtube\.com\/@astraproduction/);
+  assert.doesNotMatch(about, /testimonial|★|\d+\+ (clients|authors|projects)|award/i);
+});
 
-  const ids = [...homepage.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(ids.filter((id, index) => ids.indexOf(id) !== index), []);
+test("FAQ keeps every material disclosure in seven questions, matching its structured data", () => {
+  const faq = section("faq");
+  const questions = [...faq.matchAll(/<summary>([^<]+)<\/summary>/g)].map((m) => m[1].replaceAll("’", "'"));
+  assert.equal(questions.length, 7);
+  const schema = [...homepage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    .flatMap((m) => JSON.parse(m[1])["@graph"] ?? []).find((e) => e["@type"] === "FAQPage");
+  assert.deepEqual(schema.mainEntity.map((q) => q.name), questions);
+  for (const text of [
+    /not a complete free website/, /no payment or obligation to view the draft/, /existing quotes are honored/,
+    /Ownership and handoff follow the agreed terms/, /Domain registration, renewal and any paid hosting are separate/,
+    /no Astra monthly subscription/, /two standard revision rounds and 30 days of post-launch bug fixes/,
+    /quoted and approved first/, /no one can honestly guarantee sales or traffic/, /traffic and book sales depend on many factors/,
+    /without on-location filming/,
+  ]) assert.match(faq, text);
+  assert.doesNotMatch(faq, /every request|limited spots|only \d+ (spots|concepts)/i);
+});
+
+test("the contact form keeps the inquiry contract with a service-first choice", () => {
+  const form = section("start");
+  for (const name of ["bot_field", "inquiry_type", "user_name", "user_email", "author_website", "book_link", "service", "message", "deadline", "genre"]) {
+    assert.match(form, new RegExp(`name="${name}"`));
+  }
+  const services = [...form.matchAll(/<option value="([^"]*)">/g)].map((m) => m[1]);
+  assert.deepEqual(services, ["", "website", "trailer", "film", "cover", "bundle", "guidance"]);
+  assert.match(form, /<option value="guidance">Not sure yet — I’d like your guidance<\/option>/);
+  const choices = [...form.matchAll(/name="inquiry_type" value="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(choices, ["concept", "quote"]);
+  assert.match(form, /<div class="hp" aria-hidden="true">/);
+  assert.match(form, /<button class="submit" type="submit" disabled>/, "submit enabled only after the handler attaches");
+  assert.match(form, /mailto:jc@astraproductions\.co/);
+  assert.match(form, /href="\/privacy"/);
+  const ids = [...homepage.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+  for (const id of ["overview", "work", "services", "pricing", "author-film-pricing", "process", "about", "faq", "start"]) assert.ok(ids.includes(id), id);
+});
+
+test("script routes services, retired review links and plain contact links honestly", () => {
+  assert.match(homepageScript, /payload\.inquiry_type = currentMode\(\);/);
+  assert.match(homepageScript, /if \(!key \|\| key === "guidance"\) return "general";/);
+  assert.match(homepageScript, /if \(key !== "website"\) return "quote";/);
+  assert.match(homepageScript, /service\.value = key \|\| \(intent === "concept" \? "website" : "guidance"\);/);
+  assert.match(homepageScript, /A plain Contact link keeps whatever the visitor has already chosen/);
+  assert.match(homepageScript, /selectInquiry\(link\.dataset\.service, link\.dataset\.inquiryIntent, link\.dataset\.inquirySource\)/);
+  assert.match(homepageScript, /if \(reduceMotion\.matches\) pause\(\);/);
 });
 
 test("internal anchor focus persists until the destination loses focus", () => {
@@ -109,85 +145,25 @@ test("internal anchor focus persists until the destination loses focus", () => {
   assert.match(homepageScript, /addEventListener\("blur", \(\) => target\.removeAttribute\("tabindex"\), \{ once: true \}\)/);
   assert.doesNotMatch(homepageScript, /target\.focus\(\{ preventScroll: true \}\);\s*if \([^)]*\) target\.removeAttribute\("tabindex"\)/);
 });
-test("pricing differentiates quote-ready and exploring authors", () => {
-  const pricing = section("#pricing");
-  assert.match(pricing, /ah-bundle-actions/);
-  assert.match(pricing, /REQUEST A PROJECT QUOTE/);
-  assert.match(pricing, /data-inquiry-intent="quote"/);
-  assert.match(pricing, /Exploring your options\? Get a free review/);
-  assert.match(pricing, /data-inquiry-intent="review"/);
-  assert.match(pricing, /Two standard revision rounds included/);
-  assert.ok(pricing.indexOf('<h3>Author Website</h3>') < pricing.indexOf('class="is-featured ah-bundle"'), 'website is presented before optional bundle');
-  assert.match(pricing, /30 days of post-launch website bug fixes/);
-  assert.match(pricing, /Ownership and handoff follow the agreed terms/);
-  assert.match(pricing, /Domain and hosting are separate/);
-  assert.match(pricing, /additional functionality and later updates are quoted first/i);
-  assert.match(pricing, /No Astra monthly subscription/);
-  assert.match(homepageScript, /setInquiryMode\(link\.getAttribute\("data-inquiry-intent"\)\)/);
-});
 
-test("FAQ explains author updates, costs and realistic reader outcomes", () => {
-  const faq = section("#faq");
-  assert.match(faq, /Can Astra update my website when I publish another book/);
-  assert.match(faq, /quoted and approved first/);
-  assert.match(faq, /What.s included in the \$899 author website/);
-  assert.match(faq, /two revision rounds/);
-  assert.match(faq, /30 days of post-launch bug fixes/);
-  assert.match(faq, /Traffic and book sales depend on many factors/);
-});
-
-test("homepage concept invitation sits inside the concept proof and preselects the concept route", () => {
-  const proof = homepage.match(/<div class="ah-website-proof"[\s\S]*?<\/section>/)?.[0] ?? "";
-  assert.match(proof, /See what your author website could become\./);
-  assert.match(proof, /Request a complimentary homepage concept inspired by your book's cover and story\./);
-  assert.match(proof, /confirm whether it's a fit before creating the concept/);
-  assert.match(proof, /No charge\. No obligation\./);
-  assert.match(proof, /href="#start" data-inquiry-intent="concept"[^>]*>REQUEST MY FREE HOMEPAGE CONCEPT/);
-  assert.match(homepageScript, /concept: \{/);
-  assert.match(homepageScript, /fromQuery === "concept"/);
-});
-
-test("FAQ separates the free review from the homepage concept", () => {
-  const faq = section("#faq");
-  assert.match(faq, /three useful recommendations about your reader journey/);
-  assert.match(faq, /What is the free homepage concept\?/);
-  assert.match(faq, /One bespoke first-draft direction/);
-  assert.match(faq, /not a complete free website/);
-  assert.match(faq, /no payment or obligation to view the draft/);
-  assert.doesNotMatch(faq, /every request|limited spots|only \d+ (spots|concepts)/i);
-});
-
-test("Facebook and LinkedIn links are removed while YouTube remains", () => {
-  assert.doesNotMatch(homepage, /facebook\.com|linkedin\.com/i);
+test("Facebook and LinkedIn links are removed while YouTube remains", async () => {
+  for (const page of PAGES) assert.doesNotMatch(await read(page), /facebook\.com|linkedin\.com/i, page);
   assert.match(homepage, /https:\/\/www\.youtube\.com\/@astraproduction/);
 });
 
-test("homepage sections use plain headings in the author journey order", () => {
-  const headings = [...homepage.matchAll(/<h2 id="([^"]+)">([^<]+)/g)].map((match) => match[2].trim());
-  assert.deepEqual(headings, [
-    "Our Work",
-    "Our Services",
-    "Why You Need an Author Website",
-    "How It Works",
-    "Pricing",
-    "A studio built around authors.",
-    "An Author Spotlight, when it fits.",
-    "Frequently Asked Questions",
-    "Get in Touch",
-  ]);
-  assert.match(section("#pricing"), /Larger or more complex website projects are quoted according to their requirements\./);
-  assert.match(section("#start"), /mailto:jc@astraproductions\.co/);
-});
-
-test("every page header offers Contact, and the mobile menu includes Home and Contact", async () => {
-  const { readFile: read } = await import("node:fs/promises");
-  const pages = ["index.html", "author-websites.html", "book-trailers.html", "our-work.html", "our-work/author-websites.html", "our-work/book-trailers.html", "discover-books.html", "privacy/index.html", "projects/hide-and-seek.html", "projects/queen-of-intelligence.html", "thank-you.html"];
-  for (const page of pages) {
-    const html = await read(new URL(`../${page}`, import.meta.url), "utf8");
-    assert.match(html, /class="as-header-cta"[^>]*>(?:<span class="ah-cta-desktop">)?CONTACT US/, page);
-    assert.match(html, /<nav aria-label="Mobile navigation"><a href="\/">Home<\/a>[\s\S]*?<a href="\/#start">Contact<\/a><\/nav>/, page);
-    for (const link of ["/our-work", "/author-websites", "/book-trailers", "/#pricing", "/#about"]) {
-      assert.match(html, new RegExp(`<nav class="as-desktop-nav"[^]*?href="${link}"`), page);
+test("every page shares the four-destination navigation, footer and chrome styles", async () => {
+  for (const page of PAGES) {
+    const html = await read(page);
+    assert.match(html, /<a class="site-logo" href="\/"/, page);
+    for (const label of ["Primary navigation", "Mobile navigation"]) {
+      const nav = html.match(new RegExp(`<nav[^>]*aria-label="${label}">([\\s\\S]*?)<\\/nav>`))?.[1] ?? "";
+      assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["/our-work", "/#pricing", "/#about", "/#start"], `${page} ${label}`);
     }
+    const footer = html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0] ?? "";
+    for (const href of ["/author-websites", "/book-trailers", "/our-work/book-trailers", "/our-work/author-websites", "/discover-books", "/privacy"]) {
+      assert.ok(footer.includes(`href="${href}"`), `${page} footer ${href}`);
+    }
+    assert.match(html, /href="\/astra-chrome\.css"/, page);
+    assert.doesNotMatch(html, /GET MY FREE REVIEW|intent=review|as-header-cta/i, page);
   }
 });

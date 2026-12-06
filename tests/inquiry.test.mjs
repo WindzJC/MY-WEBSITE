@@ -80,7 +80,7 @@ test('inquiry contract with network fully mocked', async t => {
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { ok: true, confirmationSent: true });
     assert.equal(calls.length, 2);
-    assert.match(calls[0].payload.subject, /New Astra quote request/);
+    assert.match(calls[0].payload.subject, /^New Astra inquiry — Cinematic Book Trailer — /);
     assert.match(calls[0].payload.text, /Request type:\nProject quote request/);
     assert.match(calls[1].payload.text, /Thanks for requesting a project quote/);
     assert.doesNotMatch(calls[1].payload.text, /Thanks for requesting a free three-point review/);
@@ -91,9 +91,29 @@ test('inquiry contract with network fully mocked', async t => {
     replies = [];
     const res = await submit({ body: { ...fixture(), inquiry_type: 'review', request_id: 'review-example-123' } });
     assert.equal(res.status, 200);
-    assert.match(calls[0].payload.subject, /New Astra free review/);
+    assert.match(calls[0].payload.subject, /^New Astra inquiry — Cinematic Book Trailer — /);
     assert.match(calls[0].payload.text, /Free 3-point review/);
     assert.match(calls[1].payload.text, /free three-point review/);
+  });
+  await t.test('general guidance inquiry is labeled honestly without a review promise', async () => {
+    calls = [];
+    replies = [];
+    const res = await submit({ body: { ...fixture(), inquiry_version: '2', service: 'guidance', inquiry_type: 'general',
+      inquiry_source: 'home-guidance', book_link: '', request_id: 'general-example-123' } });
+    assert.equal(res.status, 200);
+    assert.equal(calls.length, 2);
+    assert.match(calls[0].payload.subject, /^New Astra inquiry — Not sure yet — I’d like your guidance — /);
+    assert.match(calls[0].payload.text, /Request type:\nGeneral inquiry \(guidance requested\)/);
+    assert.match(calls[0].payload.text, /Inquiry source \(website CTA\):\nHomepage · Not sure yet/);
+    assert.match(calls[1].payload.text, /Thanks for getting in touch/);
+    assert.doesNotMatch(calls[1].payload.text, /three-point review|homepage concept|project quote/);
+  });
+  await t.test('legacy guidance label from older pages still maps to the guidance service', async () => {
+    calls = [];
+    const res = await submit({ body: { ...fixture(), inquiry_version: '2', service: 'Not sure — I’d like your guidance',
+      inquiry_type: 'general', book_link: '', request_id: 'legacy-guidance-123' } });
+    assert.equal(res.status, 200);
+    assert.match(calls[0].payload.subject, /Not sure yet — I’d like your guidance/);
   });
   await t.test('explicit homepage concept inquiry is labeled distinctly', async () => {
     calls = [];
@@ -102,11 +122,38 @@ test('inquiry contract with network fully mocked', async t => {
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { ok: true, confirmationSent: true });
     assert.equal(calls.length, 2);
-    assert.match(calls[0].payload.subject, /New Astra homepage concept request/);
+    assert.match(calls[0].payload.subject, /^New Astra inquiry — Cinematic Book Trailer — /);
     assert.match(calls[0].payload.text, /Request type:\nFree homepage concept request/);
     assert.match(calls[1].payload.text, /complimentary homepage concept/);
     assert.match(calls[1].payload.text, /confirm whether it's a fit/);
     assert.doesNotMatch(calls[1].payload.text, /free three-point review|project quote/);
+  });
+  await t.test('current service inquiries omit empty details and allow only known CTA labels', async () => {
+    const services = {
+      website: 'Author Website', trailer: 'Cinematic Book Trailer', film: 'Cinematic Author Film',
+      cover: 'Original Illustrated Book Cover', bundle: 'Author Website + Book Trailer',
+      guidance: 'Not sure yet — I’d like your guidance',
+    };
+    for (const [service, label] of Object.entries(services)) {
+      calls = [];
+      const inquiry_source = service === 'guidance' ? 'untrusted campaign' : 'home-contact';
+      const res = await submit({ body: { ...fixture(), inquiry_version: '2', service, inquiry_source,
+        inquiry_type: 'quote', book_link: '', author_website: '', message: '' } });
+      assert.equal(res.status, 200);
+      assert.equal(calls[0].payload.subject, 'New Astra inquiry — ' + label + ' — ' + fixture().user_name);
+      assert.ok(calls[0].payload.text.startsWith('Service:\n' + label + '\n\n'));
+      assert.doesNotMatch(calls[0].payload.text, /Not provided|Book title|Message:|untrusted campaign/);
+      assert.equal(calls[0].payload.text.includes('Inquiry source (website CTA)'), service !== 'guidance');
+      assert.doesNotMatch(calls[1].payload.text, /Book \/ project:/);
+    }
+  });
+  await t.test('current concept eligibility and book requirement are validated server-side', async () => {
+    for (const [service, book_link, status] of [['website', '', 400], ['trailer', 'Example', 400], ['unknown', 'Example', 400], ['website', 'Example', 200]]) {
+      calls = [];
+      const res = await submit({ body: { ...fixture(), inquiry_version: '2', service, book_link, inquiry_type: 'concept' } });
+      assert.equal(res.status, status);
+      assert.equal(calls.length, status === 200 ? 2 : 0);
+    }
   });
   for (const failure of [{ status: 500 }, { throw: true }]) await t.test('internal failure ' + JSON.stringify(failure), async () => {
     calls = []; replies = [failure]; const res = await submit(); assert.equal(res.status, 502); assert.equal(calls.length, 1);

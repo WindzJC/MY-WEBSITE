@@ -1,5 +1,7 @@
+import { INQUIRY_SOURCES, SERVICES, serviceKey } from "./inquiry-services.js";
+
 document.addEventListener("DOMContentLoaded", () => {
-  const commandbar = document.querySelector(".commandbar, .as-site-header");
+  const commandbar = document.querySelector(".site-header, .commandbar, .as-site-header");
   const pills = Array.from(document.querySelectorAll(".nav-pill[data-target]"));
   const sections = pills
     .map((pill) => document.getElementById(pill.getAttribute("data-target")))
@@ -68,10 +70,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Smooth scroll for internal anchors + focus management
   document.addEventListener("click", (e) => {
-    const link = e.target.closest('a[href^="#"]');
+    const link = e.target.closest('a[href^="#"], a[href^="/#"]');
     if (!link) return;
 
-    const href = link.getAttribute("href");
+    // Shared navigation uses /#section; on the homepage treat it as an in-page link.
+    const rawHref = link.getAttribute("href");
+    if (rawHref.startsWith("/#") && window.location.pathname !== "/") return;
+    const href = rawHref.startsWith("/#") ? rawHref.slice(1) : rawHref;
     if (!href || href === "#" || href.length < 2) return;
 
     const target = document.querySelector(href);
@@ -101,40 +106,22 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
 
-  // Auto-fill assessment focus while preserving known legacy service links.
-  const legacyServiceValues = new Map([
-    ["Author Website ($499)", "Author website / online presence"],
-    ["Book Trailer ($999)", "Book promotion / trailer"],
-    ["Bundle ($1299)", "I’m not sure — I’d like Astra to assess it"],
-    ["Book Cover & Promo Graphics (from $399)", "Upcoming launch"],
-  ]);
-
-  const setServiceValue = (value) => {
-    const select = document.getElementById("service");
-    if (!select || !value) return;
-    const normalizedValue = legacyServiceValues.get(value) || value;
-    const exists = Array.from(select.options).some((o) => o.value === normalizedValue);
-    if (exists) select.value = normalizedValue;
-  };
-
-  document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-service]");
-    if (!el) return;
-    setServiceValue(el.getAttribute("data-service"));
-  });
-
-
-  // Init measurements and listeners
-
-  // If a service is passed via query string, preselect it (e.g., ?service=Bundle%20($1299))
-  try{
-    const sp = new URLSearchParams(window.location.search);
-    const sv = sp.get("service");
-    if (sv) setServiceValue(sv);
-  }catch(_e){}
-
-
   setStickyHeightVar();
+  // Web fonts can reflow the page after the browser's first jump to a #fragment; settle it once.
+  const settleHashTarget = () => {
+    if (!location.hash || location.hash.length < 2) return;
+    let target = null;
+    try { target = document.querySelector(location.hash); } catch { return; }
+    target?.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+  // Wait for load so the font requests exist, then for the fonts themselves; skip if the visitor has scrolled.
+  let visitorMoved = false;
+  const markMoved = () => { visitorMoved = true; };
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach((type) => window.addEventListener(type, markMoved, { once: true, passive: true }));
+  const settleIfUntouched = () => { if (!visitorMoved) settleHashTarget(); };
+  const afterFonts = () => (document.fonts?.ready || Promise.resolve()).then(settleIfUntouched);
+  if (document.readyState === "complete") afterFonts();
+  else window.addEventListener("load", afterFonts, { once: true });
   setActivePill();
   setProgress();
 
@@ -148,7 +135,67 @@ document.addEventListener("DOMContentLoaded", () => {
     { passive: true }
   );
 
-  // The mobile review action lives in the header, leaving page content unobstructed.
+  // Close the mobile menu once a destination is chosen.
+  document.querySelectorAll(".site-menu").forEach((menu) => {
+    menu.addEventListener("click", (event) => {
+      if (event.target.closest("a")) menu.removeAttribute("open");
+    });
+  });
+
+  // Hero screen: slowly changing stills from published trailers, with a pause control.
+  const shots = [...document.querySelectorAll(".screen .shot")];
+  const reelToggle = document.querySelector("[data-reel-toggle]");
+  if (shots.length > 1 && reelToggle) {
+    const creditTitle = document.querySelector("[data-credit-title]");
+    const creditMeta = document.querySelector("[data-credit-meta]");
+    const creditLink = document.querySelector("[data-credit-link]");
+    const label = reelToggle.querySelector(".reel-toggle-label");
+    const icon = reelToggle.querySelector("svg");
+    let current = 0;
+    let timer = null;
+    const show = (index) => {
+      shots[current].classList.remove("is-on");
+      current = (index + shots.length) % shots.length;
+      const shot = shots[current];
+      shot.querySelector("img")?.setAttribute("loading", "eager");
+      shot.classList.add("is-on");
+      creditTitle.textContent = shot.dataset.title;
+      creditMeta.textContent = shot.dataset.meta;
+      creditLink.href = shot.dataset.href;
+      creditLink.setAttribute("aria-label", "Watch " + shot.dataset.title);
+    };
+    const setPaused = (paused) => {
+      reelToggle.setAttribute("aria-pressed", String(paused));
+      label.textContent = paused ? "Play stills" : "Pause stills";
+      icon.innerHTML = paused
+        ? '<path d="M2 1l9 5-9 5z"/>'
+        : '<rect x="2" y="1" width="3" height="10"/><rect x="7" y="1" width="3" height="10"/>';
+    };
+    const play = () => {
+      window.clearInterval(timer);
+      timer = window.setInterval(() => show(current + 1), 6500);
+      setPaused(false);
+    };
+    const pause = () => {
+      window.clearInterval(timer);
+      timer = null;
+      setPaused(true);
+    };
+    reelToggle.hidden = false;
+    reelToggle.addEventListener("click", () => (timer ? pause() : play()));
+    if (reduceMotion.matches) pause();
+    else play();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && timer) {
+        window.clearInterval(timer);
+        timer = "hidden";
+      } else if (!document.hidden && timer === "hidden") {
+        play();
+      }
+    });
+  }
+
+  // Legacy pages may still render a header action; keep it out of the way on small screens.
   const mobileCta = document.querySelector(".studio-home .as-header-cta");
   const mobileCtaHideTargets = [
     document.getElementById("overview"),
@@ -177,42 +224,86 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================
   const contactForm = document.getElementById("contact-form");
   const statusEl = document.getElementById("contact-status");
-  // Three paths to the same secure inquiry form; selection does not transmit data.
+  // One service-first form. Author websites choose between a free homepage concept and a quote;
+  // other services request a quote; "Not sure yet" sends a general inquiry. Selection sends nothing.
   const inquiryIntro = document.getElementById("inquiry-intro");
   const inquiryChoice = contactForm?.querySelectorAll('input[name="inquiry_type"]') || [];
-  const inquiryModes = {
-    review: {
-      intro: "Not sure what your book needs? Request a free three-point review of how readers encounter it. You’re welcome to ask about a specific service too.",
-      submit: "Get My Free Review",
-    },
-    concept: {
-      intro: "Request a complimentary homepage concept inspired by your book’s cover and story. We’ll review your project and confirm whether it’s a fit before creating the concept.",
-      submit: "Request My Free Homepage Concept",
-    },
-    quote: {
-      intro: "Already have a project in mind? Tell us what you want to create. We’ll follow up to confirm the scope and next steps before discussing a quote.",
-      submit: "Request My Project Quote",
-    },
+  const service = document.getElementById("service");
+  const choiceSet = document.getElementById("inquiry-choice");
+  const websiteField = document.getElementById("inquiry-website");
+  const bookField = document.getElementById("book_link");
+  const prompts = {
+    website: "What should readers be able to find or do on your site?",
+    trailer: "What is your book about, and what should viewers feel?",
+    film: "Which parts of your writing journey or body of work would you like to highlight?",
+    cover: "What genre, mood or cover format do you have in mind?",
+    bundle: "What should readers discover on your website, and what should the trailer convey?",
+    guidance: "What would you most like to improve about how readers discover your books?",
+  };
+  let inquirySource = "";
+  const inquiryIntros = {
+    concept: "Request a complimentary homepage concept inspired by your book’s cover and story. We’ll review your project and confirm whether it’s a fit before creating the concept.",
+    general: "Not sure yet? Tell us about your book and what you’d like readers to feel or find. We’ll suggest where to start. There’s no obligation.",
+  };
+  // The mode follows the chosen service; only author websites offer a choice.
+  const currentMode = () => {
+    const key = service?.value;
+    if (!key || key === "guidance") return "general";
+    if (key !== "website") return "quote";
+    return [...inquiryChoice].find((option) => option.checked)?.value === "quote" ? "quote" : "concept";
   };
   const setInquiryMode = (mode) => {
     if (!contactForm) return;
-    const nextMode = Object.hasOwn(inquiryModes, mode) ? mode : "review";
-    const input = contactForm.querySelector('input[name="inquiry_type"][value="' + nextMode + '"]');
-    if (input) input.checked = true;
-    if (inquiryIntro) inquiryIntro.textContent = inquiryModes[nextMode].intro;
+    const key = service.value;
+    const isWebsite = key === "website";
+    choiceSet.hidden = !isWebsite;
+    inquiryChoice.forEach((option) => {
+      option.disabled = !isWebsite;
+      if (isWebsite && (mode === "concept" || mode === "quote")) option.checked = option.value === mode;
+    });
+    const nextMode = currentMode();
+    websiteField.hidden = !["website", "bundle", "guidance"].includes(key);
+    websiteField.querySelector("input").disabled = websiteField.hidden;
+    bookField.required = nextMode === "concept";
+    document.getElementById("book-optional").hidden = bookField.required;
+    document.getElementById("start-title").textContent = nextMode === "concept" ? "Request a homepage concept"
+      : nextMode === "general" ? "Tell us about your book" : SERVICES[key];
+    document.getElementById("inquiry-message-hint").textContent = prompts[key] || prompts.guidance;
+    inquiryIntro.textContent = nextMode === "quote"
+      ? `Tell us what you have in mind for your ${SERVICES[key].toLowerCase()}. We’ll follow up to discuss scope and pricing before any work begins.`
+      : inquiryIntros[nextMode];
+    if (isWebsite && nextMode === "quote") inquiryIntro.textContent += " Prefer to see a direction first? Choose the free homepage concept above.";
     const submit = contactForm.querySelector('button[type="submit"]');
-    if (submit) submit.textContent = inquiryModes[nextMode].submit;
+    if (submit) submit.textContent = nextMode === "concept" ? "Request My Free Homepage Concept"
+      : nextMode === "quote" ? `Request a Quote for ${SERVICES[key]}` : "Send My Message";
   };
   inquiryChoice.forEach((option) => option.addEventListener("change", () => {
     if (option.checked) setInquiryMode(option.value);
   }));
-  document.querySelectorAll("[data-inquiry-intent]").forEach((link) => {
-    link.addEventListener("click", () => setInquiryMode(link.getAttribute("data-inquiry-intent")));
-  });
-  try {
-    const fromQuery = new URLSearchParams(window.location.search).get("intent");
-    if (fromQuery === "quote" || fromQuery === "concept") setInquiryMode(fromQuery);
-  } catch (_) {}
+  if (contactForm) {
+    service.addEventListener("change", () => setInquiryMode(currentMode()));
+    // Retired "free review" links (intent=review) open an honest general or service inquiry.
+    const selectInquiry = (rawService, intent, source) => {
+      const key = serviceKey(rawService);
+      if (!key && !intent) {
+        // A plain Contact link keeps whatever the visitor has already chosen.
+        if (Object.hasOwn(INQUIRY_SOURCES, source) && !service.value) inquirySource = source;
+        setInquiryMode(currentMode());
+        return;
+      }
+      inquirySource = Object.hasOwn(INQUIRY_SOURCES, source) ? source : "";
+      service.value = key || (intent === "concept" ? "website" : "guidance");
+      setInquiryMode(intent === "quote" ? "quote" : "concept");
+    };
+    document.querySelectorAll('a[href="#start"], a[href="/#start"]').forEach(link => {
+      link.addEventListener("click", event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        selectInquiry(link.dataset.service, link.dataset.inquiryIntent, link.dataset.inquirySource);
+      });
+    });
+    const query = new URLSearchParams(window.location.search);
+    selectInquiry(query.get("service"), query.get("intent"), query.get("source"));
+  }
 
   const formStartedAt = Date.now();
   let pendingRequestId = null;
@@ -245,6 +336,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const formData = new FormData(contactForm);
       const payload = Object.fromEntries(formData.entries());
+      payload.inquiry_type = currentMode();
+      payload.inquiry_version = "2";
+      if (inquirySource) payload.inquiry_source = inquirySource;
       payload.request_id = pendingRequestId;
       payload.form_elapsed_ms = String(Date.now() - formStartedAt);
       payload.submitted_at = pendingSubmittedAt;
@@ -270,6 +364,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!response.ok || !result.ok) {
           const submissionError = new Error(result.error || "Submission failed");
           submissionError.code = result.code || "";
+          submissionError.validationMessage = response.status === 400 ? result.error : "";
           throw submissionError;
         }
 
@@ -284,7 +379,7 @@ document.addEventListener("DOMContentLoaded", () => {
           statusEl.focus({ preventScroll: true });
         }
         contactForm.reset();
-        setInquiryMode("review");
+        setInquiryMode(currentMode());
         window.setTimeout(() => {
           window.location.assign("/thank-you");
         }, 1200);
@@ -293,12 +388,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (statusEl) {
           statusEl.textContent = error?.code === "rate_limited"
             ? "Please wait a few minutes before sending another request."
-            : "Something went wrong. Please try again or email jc@astraproductions.co.";
+            : error.validationMessage || "Something went wrong. Please try again or email jc@astraproductions.co.";
           statusEl.classList.add("error");
           statusEl.focus({ preventScroll: true });
         }
       } finally {
-        isSubmitting = false;
+        isSubmitting = wasSuccessful;
         if (submitBtn && !wasSuccessful) submitBtn.disabled = false;
       }
     });

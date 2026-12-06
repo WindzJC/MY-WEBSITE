@@ -32,7 +32,7 @@ if (typeof document !== 'undefined' && typeof HTMLDialogElement !== 'undefined')
     dialog = document.createElement('dialog');
     dialog.className = 'astra-player';
     dialog.setAttribute('aria-labelledby', 'astra-player-title');
-    dialog.innerHTML = '<div class="astra-player-inner"><div class="astra-player-bar"><p id="astra-player-title"></p><button type="button" class="astra-player-close" aria-label="Close trailer">Close <span aria-hidden="true">✕</span></button></div><div class="astra-player-stage"></div><p class="astra-player-cta">Want a trailer like this for your book? <a href="/#start">Get my free review</a></p></div>';
+    dialog.innerHTML = '<div class="astra-player-inner"><div class="astra-player-bar"><p id="astra-player-title"></p><button type="button" class="astra-player-close" aria-label="Close trailer">Close <span aria-hidden="true">✕</span></button></div><div class="astra-player-stage"></div><p class="astra-player-cta">Want a trailer like this for your book? <a href="/?intent=quote&amp;service=trailer&amp;source=trailer-work#start">Request a trailer quote</a></p></div>';
     document.body.append(dialog);
     stage = dialog.querySelector('.astra-player-stage');
     heading = dialog.querySelector('#astra-player-title');

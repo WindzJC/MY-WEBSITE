@@ -302,6 +302,14 @@ html:has(body.studio-home){overflow-x:clip}
 }
 @media(prefers-reduced-motion:reduce){.ah-inquiry-option{transition:none}}
 
+#contact-form [hidden]{display:none}
+@media(min-width:921px){
+  #contact-form:has(#concept-choice[hidden]) .ah-inquiry-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#contact-form #service{font-size:16px;min-height:52px}
+#contact-form #inquiry-message-hint{font-size:14px;margin:0 0 6px}
+#contact-form button[type="submit"]{white-space:normal;min-height:44px;max-width:100%}
+
 .ah-about .ah-social a{color:#9be6fa;border-bottom:1px solid rgba(75,212,244,.6)}
 .ah-about .ah-social a:hover{color:#fff}
 

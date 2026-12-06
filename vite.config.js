@@ -1,6 +1,8 @@
 import { defineConfig, loadEnv } from "vite";
 import { resolve } from "node:path";
 import { getSiteUrl } from "./seo.config.mjs";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 export function cleanUrlRoutes() {
   const rewrite = (req, _res, next) => {
@@ -75,6 +77,25 @@ function seoMetaDefaults(siteUrl, indexable) {
   };
 }
 
+// December 2026 special pricing ends at build time once December 31 has ended everywhere.
+// The same file switches pricing in the browser; see public/promo-pricing.js.
+export function loadPromo() {
+  const context = {};
+  vm.runInNewContext(readFileSync(new URL("./public/promo-pricing.js", import.meta.url), "utf8"), context);
+  return context.astraPromo;
+}
+
+export function promoPricing(buildDate = new Date(process.env.ASTRA_BUILD_DATE || Date.now())) {
+  const promo = loadPromo();
+  const ended = buildDate.getTime() >= Date.parse(promo.BUILD_CUTOFF);
+  return {
+    name: "promo-pricing",
+    transformIndexHtml(html) {
+      return ended ? promo.endPromotionInHtml(html) : html;
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const siteUrl = getSiteUrl(env);
@@ -83,7 +104,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     appType: "mpa",
-    plugins: [cleanUrlRoutes(), seoMetaDefaults(siteUrl, indexable)],
+    plugins: [cleanUrlRoutes(), seoMetaDefaults(siteUrl, indexable), promoPricing()],
     build: {
       rollupOptions: {
         input: {

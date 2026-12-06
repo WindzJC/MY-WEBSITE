@@ -1,0 +1,61 @@
+/* Shared site chrome for every page: header, navigation, footer, skip link.
+   Flat charcoal, ivory type, one restrained cyan accent. Pages add their own content styles. */
+:root{
+  --chrome-ink:#0b0c0d;
+  --chrome-ivory:#efe8dc;
+  --chrome-ivory-2:#d9d2c5;
+  --chrome-muted:#a8a296;
+  --chrome-line:rgba(239,232,220,.14);
+  --chrome-cyan:#6fd6ee;
+  --chrome-sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+
+.skip-link{position:absolute;left:12px;top:-80px;z-index:300;background:var(--chrome-ivory);color:var(--chrome-ink);padding:12px 16px;font:600 16px/1 var(--chrome-sans);text-decoration:none}
+.skip-link:focus{top:12px}
+
+.site-header{position:sticky;top:0;z-index:200;background:rgba(11,12,13,.94);border-bottom:1px solid var(--chrome-line);-webkit-backdrop-filter:saturate(1.1);font-family:var(--chrome-sans)}
+.site-header-inner{display:flex;align-items:center;justify-content:space-between;gap:24px;max-width:1600px;margin:0 auto;padding:10px clamp(20px,3.4vw,48px)}
+.site-logo{display:block;position:relative;flex:none;width:166px;height:54px;overflow:hidden}
+.site-logo img{position:absolute;top:50%;left:50%;width:296px;height:296px;max-width:none;transform:translate(-50%,-50%)}
+.site-nav{display:flex;align-items:center;gap:clamp(18px,2.6vw,36px)}
+.site-nav a{color:var(--chrome-ivory-2);text-decoration:none;font-size:16px;font-weight:500;letter-spacing:.01em;padding:10px 0;border-bottom:1px solid transparent}
+.site-nav a:hover{color:var(--chrome-ivory);border-bottom-color:rgba(239,232,220,.35)}
+.site-nav a[aria-current="page"]{color:var(--chrome-ivory);border-bottom-color:var(--chrome-cyan)}
+.site-nav a:last-child{border:1px solid rgba(239,232,220,.34);padding:9px 16px;border-radius:2px}
+.site-nav a:last-child:hover{border-color:var(--chrome-ivory)}
+.site-menu{display:none;position:relative}
+.site-menu summary{list-style:none;cursor:pointer;color:var(--chrome-ivory);border:1px solid rgba(239,232,220,.3);padding:12px 18px;font:600 16px/1 var(--chrome-sans);border-radius:999px}
+.site-menu summary::-webkit-details-marker{display:none}
+.site-menu[open] summary{background:var(--chrome-ivory);color:var(--chrome-ink)}
+.site-menu nav{position:absolute;right:0;top:calc(100% + 10px);display:flex;flex-direction:column;min-width:240px;background:#151618;border:1px solid var(--chrome-line);padding:8px 0;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.site-menu nav a{color:var(--chrome-ivory);text-decoration:none;font:500 18px/1.3 var(--chrome-sans);padding:14px 22px}
+.site-menu nav a:hover,.site-menu nav a[aria-current="page"]{background:rgba(239,232,220,.07);color:#fff}
+.site-header a:focus-visible,.site-header summary:focus-visible,.site-footer a:focus-visible,.skip-link:focus-visible{outline:3px solid var(--chrome-cyan);outline-offset:4px;border-radius:2px}
+@media (max-width:760px){
+  .site-nav{display:none}
+  .site-menu{display:block}
+  .site-header-inner{padding:8px 20px}
+  .site-logo{width:142px;height:48px}
+  .site-logo img{width:240px;height:240px}
+}
+
+.site-footer{background:var(--chrome-ink);color:var(--chrome-ivory-2);border-top:1px solid var(--chrome-line);font-family:var(--chrome-sans)}
+.site-footer-inner{max-width:1600px;margin:0 auto;padding:44px clamp(20px,3.4vw,48px) 36px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px 48px}
+.site-footer-brand a{color:var(--chrome-ivory);font:400 28px/1.1 "Instrument Serif",Georgia,serif;text-decoration:none}
+.site-footer-brand p{margin:6px 0 0;font-size:15px;color:var(--chrome-muted)}
+.site-footer nav{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:flex-end;align-content:flex-start}
+.site-footer nav a{color:var(--chrome-ivory-2);text-decoration:none;font-size:15.5px;padding:4px 0}
+.site-footer nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.site-footer-legal{grid-column:1 / -1;margin:0;font-size:14px;color:var(--chrome-muted)}
+@media (max-width:760px){
+  .site-footer-inner{grid-template-columns:1fr}
+  .site-footer nav{justify-content:flex-start;display:grid;grid-template-columns:1fr 1fr;gap:6px 20px}
+}
+
+/* December 2026 special pricing: both prices are in the page; html.promo-ended shows the regular one. */
+.regular-only{display:none}
+.promo-ended .promo-only{display:none!important}
+.promo-ended .regular-only{display:revert}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+del.was{text-decoration-thickness:1px;opacity:.7;font-size:.5em;letter-spacing:0;margin-left:.15em;white-space:nowrap}
+.promo-tag{display:inline-block;font:600 12.5px/1.3 var(--chrome-sans);letter-spacing:.14em;text-transform:uppercase;padding:5px 9px;border:1px solid currentColor;border-radius:2px;margin-right:10px;vertical-align:1px}
