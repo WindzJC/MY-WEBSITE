@@ -86,9 +86,10 @@ test("how it works has three steps, explains the concept honestly and keeps a no
   assert.match(process, /href="#start" data-service="guidance" data-inquiry-source="home-guidance"/);
 });
 
-test("about introduces the founder without unverified proof", () => {
+test("about introduces the studio without founder attribution or unverified proof", () => {
   const about = section("about");
-  assert.match(about, /independent creative studio founded by Windelle JC/);
+  assert.match(about, /Astra Productions is an independent creative studio with more than six years of experience/);
+  assert.doesNotMatch(homepage, /Windelle|founded by|"founder"/i);
   assert.match(about, /We don’t promise bestsellers\./);
   assert.match(about, /https:\/\/www\.youtube\.com\/@astraproduction/);
   assert.doesNotMatch(about, /testimonial|★|\d+\+ (clients|authors|projects)|award/i);
@@ -165,5 +166,30 @@ test("every page shares the four-destination navigation, footer and chrome style
     }
     assert.match(html, /href="\/astra-chrome\.css"/, page);
     assert.doesNotMatch(html, /GET MY FREE REVIEW|intent=review|as-header-cta/i, page);
+  }
+});
+
+test("one self-hosted two-font system with sentence-case headings on every page", async () => {
+  const chrome = await read("astra-chrome.css");
+  for (const file of ["space-grotesk-latin.woff2", "manrope-latin.woff2", "OFL-SpaceGrotesk.txt", "OFL-Manrope.txt"]) {
+    const asset = await readFile(new URL(`../public/fonts/${file}`, import.meta.url));
+    assert.ok(asset.length > 1000, file);
+  }
+  assert.match(chrome, /@font-face\{font-family:"Space Grotesk"[^}]*url\("\/fonts\/space-grotesk-latin\.woff2"\)/);
+  assert.match(chrome, /@font-face\{font-family:"Manrope"[^}]*url\("\/fonts\/manrope-latin\.woff2"\)/);
+  assert.match(chrome, /\.site-header\{[^}]*background:var\(--ink\)/, "opaque header");
+  for (const sheet of ["astra-chrome.css", "astra-home.css", "astra-unified.css"]) {
+    const css = await read(sheet);
+    assert.doesNotMatch(css, /Barlow|Instrument Serif|Archivo|Poppins|fonts\.googleapis/, sheet);
+  }
+  for (const page of PAGES) {
+    const html = await read(page);
+    assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/, page + " loads no third-party fonts");
+    assert.match(html, /rel="preload" href="\/fonts\/space-grotesk-latin\.woff2"/, page);
+    for (const [, inner] of html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/g)) {
+      const text = inner.replace(/<[^>]+>/g, "");
+      const letters = text.replace(/[^A-Za-z]/g, "");
+      assert.ok(letters.length < 6 || text !== text.toUpperCase(), `${page}: "${text}" should be sentence case`);
+    }
   }
 });

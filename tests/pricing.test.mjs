@@ -135,7 +135,7 @@ test("author website page CTAs request the complimentary homepage concept", () =
   assert.equal(ctas.length, 3);
   for (const [, href, label] of ctas) {
     assert.equal(href, "/?intent=concept&amp;service=website&amp;source=website-concept#start");
-    assert.match(label, /^REQUEST MY FREE HOMEPAGE CONCEPT/);
+    assert.match(label, /^Request my free homepage concept/);
   }
   assert.doesNotMatch(authorWebsites, /GET MY FREE REVIEW/);
   assert.match(authorWebsites, /See a bespoke homepage direction inspired by your books, with no obligation to proceed\./);

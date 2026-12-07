@@ -21,7 +21,7 @@ test("author website service page includes Robert as a homepage concept", () => 
   assert.match(servicePage, /HOMEPAGE CONCEPT \/ ROBERT S\. MAIDEN/);
   assert.match(servicePage, /<h3>All for Her, Them, and Me<\/h3>/);
   assert.match(servicePage, /including <cite>It’s a Puzzle<\/cite>/);
-  assert.match(servicePage, /SEE ALL SEVEN WEBSITES/);
+  assert.match(servicePage, />See all seven websites ↗</);
 });
 
 test("main Our Work page displays the seven verified author website projects", () => {
