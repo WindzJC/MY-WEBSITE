@@ -67,11 +67,16 @@ test("bundle savings hold at both December and regular prices", () => {
   for (const [prices, compareText] of [[DECEMBER, "when purchased separately at December prices"], [REGULAR, "when purchased separately"]]) {
     const total = prices["Author Website"] + prices["Cinematic Book Trailer"];
     assert.equal(total - prices["Website + Trailer Bundle"], 199, "the approved $199 saving");
-    const shown = prices === DECEMBER ? `${usd(total)} ${compareText}` : `<del>${usd(total)}</del> ${compareText}`;
+    const shown = `${usd(total)} ${compareText}`;
     assert.ok(bundleCard.includes(shown), shown);
   }
   assert.ok(bundleCard.includes('<p class="bundle-price"><span class="promo-only">$1,299 <del class="was"><span class="sr-only">Regular price </span>$1,699</del></span><span class="regular-only">$1,699</span></p>'));
-  assert.ok(bundleCard.includes('<p class="bundle-save">SAVE $199</p>'));
+  assert.equal(REGULAR["Website + Trailer Bundle"] - DECEMBER["Website + Trailer Bundle"], 400);
+  assert.match(bundleCard, /class="bundle-compare promo-only"><strong>Save \$400<\/strong> off the regular bundle price/);
+  assert.match(bundleCard, /<strong>Save \$199<\/strong> compared with buying the services separately/);
+  assert.doesNotMatch(bundleCard, /<del>\$1,898/);
+  assert.match(bundleCard, /Website Care is \$249 USD\/year for new sites managed by Astra/);
+  assert.match(bundleCard, /first-year domain and hosting offer applies only to standalone websites/);
   assert.match(bundleCard, /href="#start" data-service="bundle" data-inquiry-intent="quote"/);
   const offer = service.offers.find((o) => o.name === "Website + Trailer Bundle");
   assert.match(offer.description, /saving 199 USD compared with buying both separately/);
