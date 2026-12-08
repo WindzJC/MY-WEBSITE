@@ -26,7 +26,7 @@ test("December special is labelled once, with its end date, inside the pricing s
   assert.equal((homepage.match(/December Special/g) ?? []).length, 1);
   assert.match(pricing, /<p class="promo-note promo-only"><span class="promo-tag">December Special<\/span> Special pricing available through December 31, 2026\.<\/p>/);
   assert.doesNotMatch(homepage, /limited[- ]time|countdown|last chance|hurry|validThrough/i);
-  assert.doesNotMatch(homepage.replaceAll("Astra Website Care · $299 USD/year", ""), /\$299\b|\$2,199|\$499\b|Essentials/);
+  assert.doesNotMatch(homepage, /\$299\b|\$2,199|\$499\b|Essentials/);
 });
 
 test("structured offers carry December prices, the last valid day and regular list prices", () => {
@@ -212,14 +212,21 @@ test("annual care is optional, inclusive and independent of promotional developm
     for (const date of ["2026-12-09", "2027-01-02"]) {
       const html = promoPricing(new Date(date)).transformIndexHtml(page);
       const care = html.match(/<(aside|div) class="website-care"[^>]*>([\s\S]*?)<\/a>/)[2];
-      for (const term of ["$100 USD/year", "$299 USD/year", "first year", "year two", "First-year content care requires a separate agreement"]) assert.ok(care.includes(term), term);
-      assert.match(care, /includes the \$100 (?:managed )?plan/i);
-      assert.match(care, /up to six hours of routine/i);
+      assert.doesNotMatch(html, /\$(?:100|299)\b|Managed domain and hosting ·/i);
+      assert.equal((care.match(/<dt>/g) ?? []).length, 1);
+      for (const term of [
+        "Astra Website Care · $249 USD/year", "standard domain renewal", "hosting", "SSL", "DNS",
+        "technical maintenance", "backups", "technical support", "up to six hours of routine content updates per paid year",
+        "December 2026 standalone Author Website offer includes standard domain registration and hosting for the first year",
+        "Optional annual Website Care begins in year two", "First-year content care requires a separate agreement",
+        "There is no automatic enrollment",
+      ]) assert.ok(care.includes(term), term);
+      assert.match(care, /advance quote and your approval|quote it in advance and wait for your approval/);
       assert.doesNotMatch(care, /promo-only|regular-only/);
     }
   }
   assert.match(authorWebsites, /remains yours under the agreed project terms/);
-  assert.match(authorWebsites, /manage hosting yourself or choose either annual plan/);
+  assert.match(authorWebsites, /manage hosting yourself or opt into Website Care/);
   assert.match(authorWebsites, /No automatic overage charges/);
   const questions = graphOf(homepage).find(entry => entry["@type"] === "FAQPage").mainEntity;
   for (const q of questions.filter(q => /Who owns|Can Astra update/.test(q.name))) {

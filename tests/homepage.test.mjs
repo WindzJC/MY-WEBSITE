@@ -104,7 +104,7 @@ test("FAQ keeps every material disclosure in seven questions, matching its struc
   assert.deepEqual(schema.mainEntity.map((q) => q.name), questions);
   for (const text of [
     /not a complete free website/, /no payment or obligation to view the draft/, /existing quotes are honored/,
-    /Ownership and handoff follow the agreed terms/, /manage hosting yourself or choose an annual plan/,
+    /Ownership and handoff follow the agreed terms/, /manage hosting yourself or opt into Website Care from year two/,
     /no Astra monthly subscription/, /two standard revision rounds and 30 days of post-launch bug fixes/,
     /quoted and approved first/, /no one can honestly guarantee sales or traffic/, /traffic and book sales depend on many factors/,
     /without on-location filming/,
