@@ -107,3 +107,14 @@ body:has(.astra-player[open]){overflow:hidden}
 .astra-player-cta a{color:var(--ivory-2);text-decoration:underline;text-underline-offset:4px}
 .astra-player-cta a:hover{color:#fff}
 @media (max-width:760px){.astra-player{width:100vw}.astra-player-bar,.astra-player-meta{padding:0 16px}}
+
+/* Annual options sit alongside the one-time website terms on both pricing surfaces. */
+.website-care{margin:2rem 0;padding:1.5rem 0;border-block:1px solid var(--line-strong);scroll-margin-top:6rem}
+.home .website-care{border-color:var(--paper-rule)}
+.website-care :is(h2,h3,dt){font-family:var(--font-display);letter-spacing:var(--tracking-display)}
+.website-care :is(h2,h3){font-size:clamp(1.35rem,2vw,1.75rem);line-height:1.2}
+.website-care p,.website-care dd{max-width:72ch;margin:.65rem 0 0;font:400 1.03125rem/1.6 var(--font-body)}
+.website-care dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1.2rem 2rem;margin:1.15rem 0;max-width:68rem}
+.website-care dt{font-size:1.125rem;font-weight:700}
+.website-care dd{margin:.3rem 0 0}
+.website-care a{display:inline-flex;align-items:center;min-height:44px;margin-top:.35rem;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.22em}

@@ -26,7 +26,7 @@ test("December special is labelled once, with its end date, inside the pricing s
   assert.equal((homepage.match(/December Special/g) ?? []).length, 1);
   assert.match(pricing, /<p class="promo-note promo-only"><span class="promo-tag">December Special<\/span> Special pricing available through December 31, 2026\.<\/p>/);
   assert.doesNotMatch(homepage, /limited[- ]time|countdown|last chance|hurry|validThrough/i);
-  assert.doesNotMatch(homepage, /\$299\b|\$2,199|\$499\b|Essentials/);
+  assert.doesNotMatch(homepage.replaceAll("Astra Website Care · $299 USD/year", ""), /\$299\b|\$2,199|\$499\b|Essentials/);
 });
 
 test("structured offers carry December prices, the last valid day and regular list prices", () => {
@@ -205,4 +205,24 @@ test("cinematic author film is $999 in December, $1,299 regular, with a quote CT
   assert.doesNotMatch(homepage, /introduction film|Custom quote/i);
   assert.ok(service.serviceType.includes("Cinematic author film production"));
   assert.ok(!service.offers.some((offer) => /film/i.test(offer.name) && /bundle/i.test(offer.name)), "no author film bundle");
+});
+
+test("annual care is optional, inclusive and independent of promotional development pricing", () => {
+  for (const page of [homepage, authorWebsites]) {
+    for (const date of ["2026-12-09", "2027-01-02"]) {
+      const html = promoPricing(new Date(date)).transformIndexHtml(page);
+      const care = html.match(/<(aside|div) class="website-care"[^>]*>([\s\S]*?)<\/a>/)[2];
+      for (const term of ["$100 USD/year", "$299 USD/year", "first year", "year two", "First-year content care requires a separate agreement"]) assert.ok(care.includes(term), term);
+      assert.match(care, /includes the \$100 (?:managed )?plan/i);
+      assert.match(care, /up to six hours of routine/i);
+      assert.doesNotMatch(care, /promo-only|regular-only/);
+    }
+  }
+  assert.match(authorWebsites, /remains yours under the agreed project terms/);
+  assert.match(authorWebsites, /manage hosting yourself or choose either annual plan/);
+  assert.match(authorWebsites, /No automatic overage charges/);
+  const questions = graphOf(homepage).find(entry => entry["@type"] === "FAQPage").mainEntity;
+  for (const q of questions.filter(q => /Who owns|Can Astra update/.test(q.name))) {
+    assert.ok(homepage.includes("<summary>" + q.name + "</summary><p>" + q.acceptedAnswer.text + "</p>"));
+  }
 });
