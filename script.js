@@ -285,6 +285,9 @@ document.addEventListener("DOMContentLoaded", () => {
       ? `Tell us what you have in mind for your ${SERVICES[key].toLowerCase()}. We’ll follow up to discuss scope and pricing before any work begins.`
       : inquiryIntros[nextMode];
     if (isWebsite && nextMode === "quote") inquiryIntro.textContent += " Prefer to see a direction first? Choose the free homepage concept above.";
+    if (isWebsite || key === "bundle") {
+      inquiryIntro.textContent += " For new websites managed by Astra, Website Care is required at $249 USD/year. The December standalone website offer includes first-year standard domain registration and hosting, with care starting in year two. You can transfer your site to another provider.";
+    }
     const submit = contactForm.querySelector('button[type="submit"]');
     if (submit) submit.textContent = nextMode === "concept" ? "Request My Free Homepage Concept"
       : nextMode === "quote" ? `Request a Quote for ${SERVICES[key]}` : "Send My Message";

@@ -101,7 +101,7 @@ test("each service shows its benefit, price, visible limits, deliverables and a 
 test("website pricing keeps its material terms visible, not only inside details", () => {
   const website = serviceRows.find(([, id]) => id === "website-pricing")[0];
   const terms = website.match(/<p class="service-terms">([^<]+)<\/p>/)[1];
-  for (const text of ["One-time fee for the agreed scope", "No Astra monthly subscription", "Two revision rounds", "30 days of post-launch bug fixes", "Domain and hosting are separate"]) {
+  for (const text of ["One-time fee for the agreed scope", "No Astra monthly subscription", "Two revision rounds", "30 days of post-launch bug fixes", "managed by Astra need Website Care at $249 USD/year"]) {
     assert.ok(terms.includes(text), text);
   }
   assert.match(website, /Two standard revision rounds included/);
@@ -124,7 +124,7 @@ test("service pages show the same December and regular prices with the end date"
 });
 
 test("author website service page keeps its terms", () => {
-  assert.match(authorWebsites, /Domain registration, renewal and any paid hosting are separate/);
+  assert.match(authorWebsites, /Your quote confirms the hosting arrangement/);
   assert.match(authorWebsites, /Two standard revision rounds included/);
   assert.match(authorWebsites, /30 days of post-launch bug fixes/);
   assert.match(authorWebsites, /Additional functionality and future updates are quoted and approved/);
@@ -207,7 +207,7 @@ test("cinematic author film is $999 in December, $1,299 regular, with a quote CT
   assert.ok(!service.offers.some((offer) => /film/i.test(offer.name) && /bundle/i.test(offer.name)), "no author film bundle");
 });
 
-test("annual care is optional, inclusive and independent of promotional development pricing", () => {
+test("annual care is required for Astra management, inclusive and independent of promotional development pricing", () => {
   for (const page of [homepage, authorWebsites]) {
     for (const date of ["2026-12-09", "2027-01-02"]) {
       const html = promoPricing(new Date(date)).transformIndexHtml(page);
@@ -218,15 +218,17 @@ test("annual care is optional, inclusive and independent of promotional developm
         "Astra Website Care · $249 USD/year", "standard domain renewal", "hosting", "SSL", "DNS",
         "technical maintenance", "backups", "technical support", "up to six hours of routine content updates per paid year",
         "December 2026 standalone Author Website offer includes standard domain registration and hosting for the first year",
-        "Optional annual Website Care begins in year two", "First-year content care requires a separate agreement",
-        "There is no automatic enrollment",
+        "Website Care is required from year two under that offer", "First-year content care requires a separate agreement",
+        "no monthly subscription or automatic renewal charge",
       ]) assert.ok(care.includes(term), term);
+      assert.doesNotMatch(html, /optional (?:annual )?(?:Website )?Care|opt into Website Care/i);
+      assert.match(care, /Existing quotes and agreements are honored/);
       assert.match(care, /advance quote and your approval|quote it in advance and wait for your approval/);
       assert.doesNotMatch(care, /promo-only|regular-only/);
     }
   }
-  assert.match(authorWebsites, /remains yours under the agreed project terms/);
-  assert.match(authorWebsites, /manage hosting yourself or opt into Website Care/);
+  assert.match(authorWebsites, /website remains yours/);
+  assert.match(authorWebsites, /transfer it to another provider/);
   assert.match(authorWebsites, /No automatic overage charges/);
   const questions = graphOf(homepage).find(entry => entry["@type"] === "FAQPage").mainEntity;
   for (const q of questions.filter(q => /Who owns|Can Astra update/.test(q.name))) {
