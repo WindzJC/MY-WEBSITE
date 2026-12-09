@@ -118,3 +118,25 @@ body:has(.astra-player[open]){overflow:hidden}
 .website-care dt{font-size:1.125rem;font-weight:700}
 .website-care dd{margin:.3rem 0 0}
 .website-care a{display:inline-flex;align-items:center;min-height:44px;margin-top:.35rem;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.22em}
+
+/* Astra Spotlight */
+.spotlight-teaser{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.5vw,32px);align-items:start;margin-top:clamp(44px,7vw,96px);border-top:1px solid var(--line);padding-top:clamp(24px,4vw,52px)}
+.spotlight-teaser-copy{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:16px}
+.spotlight-teaser-copy .eyebrow{grid-column:1/-1}
+.spotlight-teaser-copy .spotlight-link{margin-bottom:4px}
+.spotlight-teaser h3{font:600 clamp(24px,3.7vw,46px)/1.08 var(--font-display);letter-spacing:var(--tracking-display);margin:8px 0 0}
+.spotlight-teaser-author{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;color:inherit;text-decoration:none;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.spotlight-teaser-author:hover strong{text-decoration:underline;text-underline-offset:.2em}
+.spotlight-teaser-author img{grid-column:1/-1;display:block;width:100%;height:auto;aspect-ratio:2;object-fit:cover;object-position:center 22%}
+.spotlight-teaser-author:nth-of-type(2) img{object-position:center 59%}
+.spotlight-teaser-name{display:grid;gap:3px}
+.spotlight-teaser-name strong{font:600 clamp(16px,2vw,24px)/1.2 var(--font-display)}
+.spotlight-teaser-name span{color:var(--ivory-2);font-size:14px}
+.spotlight-teaser-arrow{color:var(--cyan)}
+.spotlight-link{display:inline-flex;align-items:center;gap:.5em;min-height:44px;color:inherit;font-weight:750;text-decoration:underline;text-underline-offset:.27em}
+.spotlight-link:hover,.spotlight-textlink:hover{color:var(--cyan)}
+@media(max-width:760px){
+  .spotlight-teaser-copy{display:block}
+  .spotlight-teaser-author img{aspect-ratio:4/3}
+  .spotlight-teaser-author{gap:8px}
+}

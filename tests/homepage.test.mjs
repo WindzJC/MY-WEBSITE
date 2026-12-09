@@ -75,6 +75,13 @@ test("website education moves to Author Websites and the spotlight to Discover B
   assert.match(books, /always with the author’s approval/);
   assert.match(books, /does not promise reach or sales/);
   assert.match(await read("book-trailers.html"), /href="\/discover-books#author-spotlight"/);
+  assert.match(section("work"), /class="spotlight-teaser"[\s\S]*?href="\/discover-books"/);
+  for (const [id, url] of [["jeffery-sealing", "https://www.jefferysealing.com/"], ["frosty-wooldridge", "https://liveaspectacularlife.com/"]]) {
+    const feature = books.split(`<section id="${id}"`)[1]?.split("</section>")[0];
+    assert.ok(books.includes(`href="#${id}"`), id);
+    assert.ok(section("work").includes(`class="spotlight-teaser-author" href="/discover-books#${id}"`), id);
+    assert.ok(feature?.includes(`href="${url}"`), id);
+  }
 });
 
 test("how it works has three steps, explains the concept honestly and keeps a not-sure route", () => {
@@ -152,13 +159,13 @@ test("Facebook and LinkedIn links are removed while YouTube remains", async () =
   assert.match(homepage, /https:\/\/www\.youtube\.com\/@astraproduction/);
 });
 
-test("every page shares the four-destination navigation, footer and chrome styles", async () => {
+test("every page shares the primary destinations, footer and chrome styles", async () => {
   for (const page of PAGES) {
     const html = await read(page);
     assert.match(html, /<a class="site-logo" href="\/"/, page);
     for (const label of ["Primary navigation", "Mobile navigation"]) {
       const nav = html.match(new RegExp(`<nav[^>]*aria-label="${label}">([\\s\\S]*?)<\\/nav>`))?.[1] ?? "";
-      assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["/our-work", "/#pricing", "/#about", "/#start"], `${page} ${label}`);
+      assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["/our-work", "/discover-books", "/#pricing", "/#about", "/#start"], `${page} ${label}`);
     }
     const footer = html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0] ?? "";
     for (const href of ["/author-websites", "/book-trailers", "/our-work/book-trailers", "/our-work/author-websites", "/discover-books", "/privacy"]) {
