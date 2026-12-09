@@ -511,18 +511,17 @@ html:has(#start:target){scroll-behavior:auto}
 .spotlight-mysteries a:hover{color:var(--cyan-deep)}
 .spotlight-mysteries :focus-visible{outline-color:var(--cyan-deep)}
 .spotlight-journeys .spotlight-feature-inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:28px}
-.spotlight-journeys .spotlight-portrait{grid-column:1/-1}
-.spotlight-journeys .spotlight-portrait img{aspect-ratio:1.8;object-fit:cover;object-position:center 54%}
+.spotlight-journeys .spotlight-portrait{grid-column:1;grid-row:1/3}
 .spotlight-story h2{margin:8px 0 14px}
 .spotlight-story>p:not(.as-kicker){max-width:47ch}
 .spotlight-story .spotlight-link{margin-top:10px}
 .spotlight-portrait img{display:block;width:100%;height:auto}
 .spotlight-portrait figcaption{font-size:14px;margin-top:8px;color:var(--ivory-2)}
 .spotlight-reading{border-top:1px solid currentColor;padding-top:16px}
-.spotlight-mysteries .spotlight-portrait{max-width:210px}
+.spotlight-mysteries .spotlight-portrait{width:min(100%,300px)}
 .spotlight-mysteries .spotlight-portrait figcaption{color:var(--paper-muted)}
 .spotlight-mysteries .spotlight-reading{grid-column:2;grid-row:1/3;border-color:var(--paper-rule)}
-.spotlight-journeys .spotlight-reading{border-color:var(--line-strong)}
+.spotlight-journeys .spotlight-reading{grid-column:2;border-color:var(--line-strong)}
 .spotlight-reading ul{padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.5vw,30px);max-width:560px}
 .spotlight-reading li{display:grid;align-content:start;gap:10px;line-height:1.4}
 .spotlight-reading img{display:block;width:min(100%,180px);height:auto}
@@ -531,6 +530,6 @@ html:has(#start:target){scroll-behavior:auto}
 .spotlight-journeys .spotlight-reading img{width:min(100%,150px)}
 @media(max-width:760px){
   .spotlight-feature .spotlight-feature-inner{grid-template-columns:minmax(0,1fr)}
-  .spotlight-feature .spotlight-portrait,.spotlight-mysteries .spotlight-reading{grid-column:auto;grid-row:auto}
-  .spotlight-journeys .spotlight-portrait img{aspect-ratio:auto}
+  .spotlight-feature .spotlight-portrait,.spotlight-feature .spotlight-reading{grid-column:auto;grid-row:auto}
+  .spotlight-journeys .spotlight-story{grid-row:1}
 }
