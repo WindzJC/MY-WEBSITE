@@ -106,9 +106,10 @@ test("each service shows its benefit, price, visible limits, deliverables and a 
 test("website pricing keeps its material terms visible, not only inside details", () => {
   const website = serviceRows.find(([, id]) => id === "website-pricing")[0];
   const terms = website.match(/<p class="service-terms">([^<]+)<\/p>/)[1];
-  for (const text of ["One-time fee for the agreed scope", "No Astra monthly subscription", "Two revision rounds", "30 days of post-launch bug fixes", "New websites managed by Astra require Website Care at $249 USD/year", "first-year standard domain registration and hosting are included at no extra cost", "Website Care starts in year two"]) {
+  for (const text of ["One-time fee for the agreed scope", "No Astra monthly subscription", "Two revision rounds", "30 days of free post-launch bug fixes", "New websites managed by Astra require Website Care at $249 USD/year", "first-year standard domain registration and hosting are free", "Website Care starts in year two"]) {
     assert.ok(terms.includes(text), text);
   }
+  assert.ok(terms.indexOf("first-year standard domain registration and hosting are free") < terms.indexOf("Website Care at $249 USD/year"));
   assert.match(website, /Two standard revision rounds included/);
   assert.match(website, /Ownership and handoff follow the agreed terms/);
   assert.match(website, /additional functionality and later updates are quoted first/);
@@ -222,8 +223,8 @@ test("annual care is required for Astra management, inclusive and independent of
       for (const term of [
         "Astra Website Care · $249 USD/year", "standard domain renewal", "hosting", "SSL", "DNS",
         "technical maintenance", "backups", "technical support", "up to six hours of routine content updates per paid year",
-        "December 2026 standalone Author Website offer", "first-year standard domain registration and hosting are included at no extra cost",
-        "Post-launch bug fixes are included for 30 days", "first-year content updates require a separate agreement", "From year two, Website Care is required at $249 USD/year while Astra manages your website",
+        "December 2026 standalone Author Website offer", "first-year standard domain registration and hosting are free",
+        "30 days of free post-launch bug fixes", "First-year content updates require a separate agreement", "From year two, Website Care is required at $249 USD/year while Astra manages your website",
         "no monthly subscription or automatic renewal charge",
       ]) assert.ok(care.includes(term), term);
       assert.doesNotMatch(html, /optional (?:annual )?(?:Website )?Care|opt into Website Care/i);
