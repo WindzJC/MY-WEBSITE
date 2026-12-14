@@ -17,7 +17,7 @@ test("the homepage has seven sections, each answering one author question, in or
   const headings = [...main.matchAll(/<h2 id="[^"]+">([^<]+)<\/h2>/g)].map((m) => m[1]);
   assert.deepEqual(headings, [
     "Made for one author at a time.",
-    "What we make, and what it costs.",
+    "What you get, and what it costs.",
     "Three simple steps.",
     "Personal attention, from first message to final file.",
     "What authors ask us.",
@@ -29,7 +29,7 @@ test("the homepage has seven sections, each answering one author question, in or
 test("the hero leads with value and offers one primary action", () => {
   const hero = section("overview");
   assert.match(hero, /<h1 id="hero-title">Make them feel <em>the story\.<\/em><\/h1>/);
-  assert.match(hero, /An independent studio helping readers discover your books, feel your stories and meet the author behind them: bespoke websites, cinematic trailers, author films and original covers\./);
+  assert.match(hero, /Focus on writing\. We handle the creative and technical work behind custom author websites, cinematic trailers, author films and original covers, helping readers discover your books\./);
   assert.ok(hero.indexOf('class="lede"') < hero.indexOf('class="cta"'), "the benefit sentence precedes the action");
   assert.equal((hero.match(/class="cta"/g) ?? []).length, 1, "one primary call to action");
   assert.match(hero, /<a class="cta" href="#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept"[^>]*>Request a Free Homepage Concept/);
@@ -199,4 +199,14 @@ test("one self-hosted two-font system with sentence-case headings on every page"
       assert.ok(letters.length < 6 || text !== text.toUpperCase(), `${page}: "${text}" should be sentence case`);
     }
   }
+});
+
+test("author benefits are clear across the homepage and service pages", async () => {
+  const pricing = section("pricing");
+  assert.match(pricing, /We handle the design, development and setup so you can focus on writing/);
+  assert.match(pricing, /a cinematic trailer you can share on your website and social channels/);
+  assert.match(pricing, /With Astra Website Care, we handle hosting, domain renewals, technical maintenance and agreed routine updates/);
+  assert.match(section("about"), /you stay in control of how your writing is presented/);
+  assert.match(await read("author-websites.html"), /One home for your books, biography and buying links/);
+  assert.match(await read("book-trailers.html"), /We handle the creative direction, edit, music and sound/);
 });

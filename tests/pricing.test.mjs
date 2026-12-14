@@ -195,7 +195,7 @@ test("cinematic author film is $999 in December, $1,299 regular, with a quote CT
   assert.equal(filmOffer.price, "999");
   assert.equal(filmOffer.priceValidUntil, "2026-12-31");
   assert.equal(listPrice(filmOffer), "1299");
-  assert.match(card, /Introduce readers to the person, experiences, purpose and creative journey behind your body of work\./);
+  assert.match(card, /Let readers meet the person behind your books\. We turn your creative journey into a film you can share with readers, interviewers and event organizers\./);
   for (const item of [
     "In-depth author and bibliography research",
     "Original narrative development and script",
