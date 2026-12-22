@@ -20,7 +20,7 @@ const listPrice = (offer) => offer.priceSpecification?.find((spec) => spec.price
 const usd = (n) => "$" + Number(n).toLocaleString("en-US");
 
 const REGULAR = { "Author Website": 899, "Cinematic Book Trailer": 999, "Cinematic Author Film": 1299, "Original Illustrated Book Cover": 699, "Website + Trailer Bundle": 1699 };
-const DECEMBER = { "Author Website": 649, "Cinematic Book Trailer": 849, "Cinematic Author Film": 999, "Original Illustrated Book Cover": 449, "Website + Trailer Bundle": 1299 };
+const DECEMBER = { "Author Website": 649, "Cinematic Book Trailer": 849, "Cinematic Author Film": 999, "Original Illustrated Book Cover": 449, "Website + Trailer Bundle": 1399 };
 
 test("December special is labelled once, with its end date, inside the pricing section", () => {
   assert.equal((homepage.match(/December Special/g) ?? []).length, 1);
@@ -64,23 +64,23 @@ test("every visible price matches its structured offer, with regular prices stru
 });
 
 test("bundle savings hold at both December and regular prices", () => {
-  for (const prices of [DECEMBER, REGULAR]) {
+  for (const [prices, savings] of [[DECEMBER, 99], [REGULAR, 199]]) {
     const total = prices["Author Website"] + prices["Cinematic Book Trailer"];
-    assert.equal(total - prices["Website + Trailer Bundle"], 199, "standalone vs. bundle arithmetic");
+    assert.equal(total - prices["Website + Trailer Bundle"], savings, "standalone vs. bundle arithmetic");
   }
-  assert.ok(bundleCard.includes('<p class="bundle-price"><span class="promo-only">$1,299 <del class="was"><span class="sr-only">Regular price </span>$1,699</del></span><span class="regular-only">$1,699</span></p>'));
-  assert.equal(REGULAR["Website + Trailer Bundle"] - DECEMBER["Website + Trailer Bundle"], 400);
+  assert.ok(bundleCard.includes('<p class="bundle-price"><span class="promo-only">$1,399</span><span class="regular-only">$1,699</span></p>'));
+  assert.equal(REGULAR["Website + Trailer Bundle"] - DECEMBER["Website + Trailer Bundle"], 300);
   assert.deepEqual([...bundleCard.matchAll(/<p class="bundle-compare ([^"]+)">(.+?)<\/p>/g)].map(m => m.slice(1)), [
-    ["promo-only", "<strong>Save $400 this December</strong>"],
+    ["promo-only", "<strong>Save $99</strong><br>$1,498 separately at December prices."],
     ["regular-only", "<strong>Save $199</strong><br>$1,898 when purchased separately."],
   ]);
   assert.equal((bundleCard.match(/Save \$/g) ?? []).length, 2);
-  assert.doesNotMatch(bundleCard, /\$1,498|<del[^>]*>\$1,898/);
+  assert.doesNotMatch(bundleCard, /\$1,299|\$400|<del\b/);
   assert.match(bundleCard, /From year two, Website Care is required at \$64 USD\/month while Astra manages your website/);
   assert.match(bundleCard, /Your first 12 months include standard domain registration, hosting, SSL, DNS management and essential technical maintenance/);
   assert.match(bundleCard, /href="#start" data-service="bundle" data-inquiry-intent="quote"/);
   const offer = service.offers.find((o) => o.name === "Website + Trailer Bundle");
-  assert.doesNotMatch(offer.description, /199 USD|400 USD|\$199|\$400/);
+  assert.doesNotMatch(offer.description, /(?:99|199|300|400) USD|\$(?:99|199|300|400)\b/);
   for (const name of ["Author Website", "Website + Trailer Bundle"]) {
     const description = service.offers.find(item => item.name === name).description;
     assert.match(description, /standard domain registration, hosting, SSL, DNS management and essential technical maintenance for the first 12 months/i);
