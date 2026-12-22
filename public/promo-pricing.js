@@ -66,5 +66,13 @@
     endPromotionInHtml: endPromotionInHtml,
   };
   root.astraPromo = api;
-  if (typeof document !== "undefined" && document.documentElement && !api.isActive()) endPromotion(document);
+  if (typeof document === "undefined" || !document.documentElement) return;
+
+  // Keep prices, savings and structured data in sync if a tab stays open past midnight.
+  function checkExpiry() {
+    var remaining = LOCAL_END.getTime() - Date.now();
+    if (remaining <= 0) endPromotion(document);
+    else root.setTimeout(checkExpiry, Math.min(remaining, 2147483647));
+  }
+  checkExpiry();
 })(typeof window !== "undefined" ? window : globalThis);

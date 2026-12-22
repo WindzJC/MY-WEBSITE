@@ -64,22 +64,23 @@ test("every visible price matches its structured offer, with regular prices stru
 });
 
 test("bundle savings hold at both December and regular prices", () => {
-  for (const [prices, compareText] of [[DECEMBER, "when purchased separately at December prices"], [REGULAR, "when purchased separately"]]) {
+  for (const prices of [DECEMBER, REGULAR]) {
     const total = prices["Author Website"] + prices["Cinematic Book Trailer"];
-    assert.equal(total - prices["Website + Trailer Bundle"], 199, "the approved $199 saving");
-    const shown = `${usd(total)} ${compareText}`;
-    assert.ok(bundleCard.includes(shown), shown);
+    assert.equal(total - prices["Website + Trailer Bundle"], 199, "standalone vs. bundle arithmetic");
   }
   assert.ok(bundleCard.includes('<p class="bundle-price"><span class="promo-only">$1,299 <del class="was"><span class="sr-only">Regular price </span>$1,699</del></span><span class="regular-only">$1,699</span></p>'));
   assert.equal(REGULAR["Website + Trailer Bundle"] - DECEMBER["Website + Trailer Bundle"], 400);
-  assert.match(bundleCard, /class="bundle-compare promo-only"><strong>Save \$400<\/strong> off the regular bundle price/);
-  assert.match(bundleCard, /<strong>Save \$199<\/strong> compared with buying the services separately/);
-  assert.doesNotMatch(bundleCard, /<del>\$1,898/);
+  assert.deepEqual([...bundleCard.matchAll(/<p class="bundle-compare ([^"]+)">(.+?)<\/p>/g)].map(m => m.slice(1)), [
+    ["promo-only", "<strong>Save $400 this December</strong>"],
+    ["regular-only", "<strong>Save $199</strong><br>$1,898 when purchased separately."],
+  ]);
+  assert.equal((bundleCard.match(/Save \$/g) ?? []).length, 2);
+  assert.doesNotMatch(bundleCard, /\$1,498|<del[^>]*>\$1,898/);
   assert.match(bundleCard, /From year two, Website Care is required at \$64 USD\/month while Astra manages your website/);
   assert.match(bundleCard, /Your first 12 months include standard domain registration, hosting, SSL, DNS management and essential technical maintenance/);
   assert.match(bundleCard, /href="#start" data-service="bundle" data-inquiry-intent="quote"/);
   const offer = service.offers.find((o) => o.name === "Website + Trailer Bundle");
-  assert.match(offer.description, /saving 199 USD compared with buying both separately/);
+  assert.doesNotMatch(offer.description, /199 USD|400 USD|\$199|\$400/);
   for (const name of ["Author Website", "Website + Trailer Bundle"]) {
     const description = service.offers.find(item => item.name === name).description;
     assert.match(description, /standard domain registration, hosting, SSL, DNS management and essential technical maintenance for the first 12 months/i);
@@ -174,10 +175,19 @@ test("regular pricing returns in the browser once December 31 ends in the visito
     assert.equal(offer.priceValidUntil, undefined);
     assert.equal(offer.priceSpecification, undefined);
   }
-  // Late on December 31 the script leaves the page alone.
-  const untouched = new Set();
-  vm.runInNewContext(source, { document: { documentElement: { classList: { add: (c) => untouched.add(c) } }, querySelectorAll: () => [] }, Date: dated(new RealDate(2026, 11, 31, 23, 30).getTime()), JSON });
-  assert.equal(untouched.size, 0);
+  // A tab opened before midnight should switch without a reload.
+  let now = new RealDate(2026, 11, 31, 23, 59, 59).getTime();
+  const clock = class extends RealDate { static now() { return now; } };
+  const openTab = new Set();
+  let expire;
+  vm.runInNewContext(source, {
+    document: { documentElement: { classList: { add: c => openTab.add(c) } }, querySelectorAll: () => [] },
+    Date: clock, JSON, setTimeout: (fn, ms) => { assert.equal(ms, 1000); expire = fn; },
+  });
+  assert.equal(openTab.size, 0);
+  now += 1000;
+  expire();
+  assert.ok(openTab.has("promo-ended"));
   const css = await read("astra-chrome.css");
   assert.match(css, /\.regular-only\{display:none\}/);
   assert.match(css, /\.promo-ended \.promo-only\{display:none!important\}/);
