@@ -41,7 +41,9 @@ test("the hero leads with value and offers one primary action", () => {
   assert.match(hero, /Eligible authors receive a first draft of their homepage design before deciding on a full website/);
   // Stills only from published trailers, with an accessible pause control that starts hidden until JS runs.
   for (const [, src] of hero.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.match(src, /^\/cinema\/hero\/(hide|kovalenko|girl)-(wide|4x3)\.webp$/);
-  assert.match(hero, /<button class="reel-toggle" type="button" aria-pressed="false" data-reel-toggle hidden>/);
+  assert.match(hero, /<button class="reel-toggle" type="button" aria-pressed="false" aria-label="Pause trailer stills" data-reel-toggle hidden>/);
+  assert.match(hero, /<span class="reel-toggle-label">Pause<\/span>/);
+  assert.match(homepageScript, /label\.textContent = paused \? "Resume" : "Pause";\s*reelToggle\.setAttribute\("aria-label", label\.textContent \+ " trailer stills"\);/);
   const trailerLinks = [...hero.matchAll(/data-href="([^"]+)"/g)].map((m) => trailerIdFrom(m[1]));
   assert.deepEqual(trailerLinks, ["luX6gA05Si4", "YJNUH5L8cFc", "96weNjdV0A4"]);
   assert.doesNotMatch(homepage, /astra-cinema-strap|aria-label="What we create"/, "redundant service strip removed");
@@ -97,10 +99,10 @@ test("how it works has three steps, explains the concept honestly and keeps a no
   assert.match(process, /href="#start" data-service="guidance" data-inquiry-source="home-guidance"/);
 });
 
-test("about introduces the studio without founder attribution or unverified proof", () => {
+test("about names the founder and makes no unverified claims", () => {
   const about = section("about");
-  assert.match(about, /Astra Productions is an independent creative studio with more than six years of experience/);
-  assert.doesNotMatch(homepage, /Windelle|founded by|"founder"/i);
+  assert.match(about, /Astra Productions was founded by Windelle JC, who has spent more than six years creating trailers, websites and launch visuals for authors\./);
+  assert.match(about, /<dd>You work directly with Windelle\.<\/dd>/);
   assert.match(about, /We don’t promise bestsellers\./);
   assert.match(about, /https:\/\/www\.youtube\.com\/@astraproduction/);
   assert.doesNotMatch(about, /testimonial|★|\d+\+ (clients|authors|projects)|award/i);
@@ -116,7 +118,8 @@ test("FAQ keeps every material disclosure in seven questions, matching its struc
   for (const text of [
     /not a complete free website/, /no payment or obligation to view the draft/, /existing quotes are honored/,
     /Your website remains yours/, /transfer it to another provider/, /Website Care is required at \$64 USD\/month while Astra manages your website/,
-    /no automatic payment collection/, /two standard revision rounds and 30 days of post-launch bug fixes/,
+    /no automatic payment collection/, /We refine your website design with you before launch until you’re satisfied, within the agreed scope\. Most projects take about two rounds, but that isn’t a limit\./,
+    /30 days of post-launch bug fixes/, /Revision plans for trailers, films and covers are confirmed in your quote/,
     /quoted and approved first/, /no one can honestly guarantee sales or traffic/, /traffic and book sales depend on many factors/,
     /without on-location filming/,
   ]) assert.match(faq, text);
@@ -182,21 +185,26 @@ test("every page shares the primary destinations, footer and chrome styles", asy
 
 test("one self-hosted two-font system with sentence-case headings on every page", async () => {
   const chrome = await read("astra-chrome.css");
-  for (const file of ["space-grotesk-latin.woff2", "manrope-latin.woff2", "OFL-SpaceGrotesk.txt", "OFL-Manrope.txt"]) {
+  for (const file of ["newsreader-latin-500.woff2", "manrope-latin.woff2", "OFL-Newsreader.txt", "OFL-Manrope.txt"]) {
     const asset = await readFile(new URL(`../public/fonts/${file}`, import.meta.url));
     assert.ok(asset.length > 1000, file);
   }
-  assert.match(chrome, /@font-face\{font-family:"Space Grotesk"[^}]*url\("\/fonts\/space-grotesk-latin\.woff2"\)/);
+  assert.match(chrome, /@font-face\{font-family:"Newsreader";font-style:normal;font-weight:500;[^}]*url\("\/fonts\/newsreader-latin-500\.woff2"\)/);
+  assert.equal((chrome.match(/@font-face\{font-family:"Newsreader"/g) ?? []).length, 1, "only the headline weight in use is loaded");
+  assert.match(chrome, /--font-display:"Newsreader",/);
+  assert.match(chrome, /--weight-display:500;/);
   assert.match(chrome, /@font-face\{font-family:"Manrope"[^}]*url\("\/fonts\/manrope-latin\.woff2"\)/);
   assert.match(chrome, /\.site-header\{[^}]*background:var\(--ink\)/, "opaque header");
   for (const sheet of ["astra-chrome.css", "astra-home.css", "astra-unified.css"]) {
     const css = await read(sheet);
-    assert.doesNotMatch(css, /Barlow|Instrument Serif|Archivo|Poppins|fonts\.googleapis/, sheet);
+    assert.doesNotMatch(css, /Space Grotesk|Barlow|Instrument Serif|Archivo|Poppins|fonts\.googleapis/, sheet);
+    assert.doesNotMatch(css, /font:\d+ [^;}]*var\(--font-display\)/, `${sheet}: headlines use var(--weight-display), the one weight shipped`);
+    for (const [, selector, rule] of css.matchAll(/([^{}]*(?:price|amount)[^{}]*)\{([^{}]*)\}/g)) if (!/h2/.test(selector)) assert.doesNotMatch(rule, /--font-display/, `${sheet}: ${selector.trim()} stays in Manrope`);
   }
   for (const page of PAGES) {
     const html = await read(page);
     assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/, page + " loads no third-party fonts");
-    assert.match(html, /rel="preload" href="\/fonts\/space-grotesk-latin\.woff2"/, page);
+    assert.match(html, /rel="preload" href="\/fonts\/newsreader-latin-500\.woff2"/, page);
     for (const [, inner] of html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/g)) {
       const text = inner.replace(/<[^>]+>/g, "");
       const letters = text.replace(/[^A-Za-z]/g, "");

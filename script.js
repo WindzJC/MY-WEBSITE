@@ -169,7 +169,8 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     const setPaused = (paused) => {
       reelToggle.setAttribute("aria-pressed", String(paused));
-      label.textContent = paused ? "Play stills" : "Pause stills";
+      label.textContent = paused ? "Resume" : "Pause";
+      reelToggle.setAttribute("aria-label", label.textContent + " trailer stills");
       icon.innerHTML = paused
         ? '<path d="M2 1l9 5-9 5z"/>'
         : '<rect x="2" y="1" width="3" height="10"/><rect x="7" y="1" width="3" height="10"/>';

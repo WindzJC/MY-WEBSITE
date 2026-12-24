@@ -1,6 +1,6 @@
 /* Astra homepage — "The Screening Room", on the shared design system in astra-chrome.css.
    Dark cinematic sections (hero, work, process, about, contact) and two light reading sections
-   (services & pricing, FAQ). Space Grotesk for display and prices, Manrope for reading. */
+   (services & pricing, FAQ). Newsreader for headlines, Manrope for reading, buttons and prices. */
 :root{--concept:#eccfa3;--concept-on-paper:#8a5a12;--bleed:max(var(--gutter),calc((100% - var(--container)) / 2))}
 *{box-sizing:border-box}
 /* No CSS smooth scrolling: it animates the initial #fragment jump while fonts reflow. script.js scrolls in-page links. */
@@ -10,7 +10,7 @@ body.home{
   --ivory:#f7f8f8;--ivory-2:#d2d9de;--muted:#aebbc4;
   --paper:#f6f5f0;--paper-ink:#10171b;--paper-ink-2:#303a42;--paper-muted:#49555d;
   --cyan:#80e0f6;--cyan-deep:#08677a;--radius:7px;
-  --tracking-display:-.04em;--section-y:clamp(48px,5.7vw,88px);
+  --section-y:clamp(48px,5.7vw,88px);
   margin:0;background:var(--ink);color:var(--ivory);font:400 var(--text-body)/1.65 var(--font-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .home img{display:block;max-width:100%;height:auto}
 .home a{color:inherit}
@@ -43,7 +43,7 @@ body.home{
 .home .eyebrow{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .eyebrow::before{content:"";width:32px;height:2px;background:currentColor}
 .home .title-card .eyebrow{margin-bottom:23px;letter-spacing:.17em}
-.home h1{font-size:clamp(56px,6.65vw,104px);line-height:.99;letter-spacing:-.058em;color:#fcfcfb;text-wrap:initial}
+.home h1{font-size:clamp(56px,6.65vw,104px);line-height:1;letter-spacing:-.03em;padding-top:.1em;color:#fcfcfb;text-wrap:initial}
 .home h1 em{font-style:normal;color:var(--cyan)}
 .lede{margin:24px 0 32px!important;font-size:clamp(17px,1.3vw,20px);line-height:1.6;color:#e3e9ea;max-width:min(28em,47vw);text-wrap:pretty}
 .hero-actions{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
@@ -66,7 +66,7 @@ body.home{
 .credit-watch:hover svg{background:white;fill:var(--ink)}
 .credit-kind,.credits-title{display:block}
 .credit-kind{color:#c6ced2;font-size:13px;margin-bottom:4px}
-.credits-title{font:600 18px/1.2 var(--font-display);letter-spacing:-.015em}
+.credits-title{font:600 18px/1.2 var(--font-body);letter-spacing:-.015em}
 .reel-controls{display:flex;gap:2px;align-items:center}
 .frame-count{font-size:14px;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:#c6ced2;padding-left:22px;margin-right:10px;border-left:1px solid #ffffff4d}
 .frame-count b{color:var(--cyan)}
@@ -155,14 +155,14 @@ body.home{
 .home .pricing :focus-visible,.home .faq :focus-visible{outline-color:var(--cyan-deep)}
 .services{border-top:1px solid var(--paper-rule)}
 .service{display:grid;grid-template-columns:56px minmax(0,1.5fr) minmax(170px,.6fr) minmax(220px,.75fr);grid-template-areas:"num copy price action" ". details details details";gap:8px clamp(20px,3vw,48px);align-items:start;padding:clamp(28px,3.2vw,40px) 0;border-bottom:1px solid var(--paper-rule);scroll-margin-top:84px}
-.service-num{grid-area:num;padding-top:6px;font:500 15px/1.4 var(--font-display);color:var(--paper-muted);font-variant-numeric:tabular-nums}
+.service-num{grid-area:num;padding-top:6px;font:500 15px/1.4 var(--font-body);color:var(--paper-muted);font-variant-numeric:tabular-nums}
 .service-copy{grid-area:copy}
 .service h3{font-size:clamp(24px,2vw,30px);line-height:1.12;margin-bottom:10px}
 .service-benefit{font-size:18px;line-height:1.55;color:var(--paper-ink-2);max-width:32em}
 .service-terms{margin-top:10px!important;font-size:15px;line-height:1.55;color:var(--paper-muted);max-width:36em}
 .service-price{grid-area:price;display:flex;flex-direction:column;gap:4px}
 .service-price small{font:700 var(--text-label)/1.3 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--paper-muted)}
-.service-price .amount{font:var(--weight-display) clamp(38px,3.4vw,52px)/1 var(--font-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.service-price .amount{font:650 clamp(38px,3.4vw,52px)/1 var(--font-body);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .service-action{grid-area:action;display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding-top:6px}
 .service-action a{font-weight:700;font-size:16.5px;text-decoration:underline;text-decoration-color:var(--cyan-deep);text-decoration-thickness:2px;text-underline-offset:7px}
 .service-action a:hover{text-decoration-color:var(--paper-ink)}
@@ -170,7 +170,7 @@ body.home{
 .service-details{grid-area:details;margin-top:12px}
 .service-details summary{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700;font-size:16px;color:var(--paper-ink);list-style:none}
 .service-details summary::-webkit-details-marker{display:none}
-.service-details summary::after{content:"+";font:500 22px/1 var(--font-display);color:var(--cyan-deep)}
+.service-details summary::after{content:"+";font:500 22px/1 var(--font-body);color:var(--cyan-deep)}
 .service-details[open] summary::after{content:"–"}
 .service-details ul{margin:6px 0 0;padding:0;list-style:none;columns:2;column-gap:40px;max-width:900px}
 .service-details li{break-inside:avoid;padding:7px 0 7px 22px;position:relative;font-size:16.5px;color:var(--paper-ink-2)}
@@ -184,7 +184,7 @@ body.home{
 .bundle li{font-size:16px;color:var(--ivory-2);padding:6px 0 6px 20px;position:relative}
 .bundle li::before{content:"";position:absolute;left:0;top:17px;width:9px;height:1.5px;background:var(--cyan)}
 .bundle-offer{border-left:1px solid var(--line);padding-left:clamp(24px,3vw,48px)}
-.bundle-price{font:var(--weight-display) clamp(48px,4.6vw,68px)/1 var(--font-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.bundle-price{font:650 clamp(48px,4.6vw,68px)/1 var(--font-body);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .bundle-compare{margin-top:10px!important;color:var(--ivory-2);font-size:16px}
 .bundle-compare strong{color:var(--cyan)}
 .bundle-copy .bundle-hosting{margin-top:1em}
@@ -196,7 +196,7 @@ body.home{
 .process{background:var(--ink-2);padding-block:var(--section-y)}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,64px);border-top:1px solid var(--line)}
 .steps li{padding-top:28px}
-.step-num{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--cyan);border-radius:50%;font:600 18px/1 var(--font-display);color:var(--cyan);margin-bottom:18px}
+.step-num{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--cyan);border-radius:50%;font:600 18px/1 var(--font-body);color:var(--cyan);margin-bottom:18px}
 .steps h3{font-size:clamp(22px,1.9vw,28px);line-height:1.15;margin-bottom:12px}
 .steps p{color:var(--ivory-2)}
 .process-alt{margin-top:clamp(36px,4vw,56px)!important;color:var(--ivory-2);font-size:17.5px}
@@ -205,11 +205,11 @@ body.home{
 /* 05 About ----------------------------------------------------------- */
 .about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,112px);padding-block:var(--section-y)}
 .about h2{font-size:clamp(32px,3.4vw,52px)}
-.about-lead{font:500 clamp(21px,1.8vw,27px)/1.4 var(--font-display);letter-spacing:-.015em;color:var(--ivory)}
+.about-lead{font:500 clamp(21px,1.8vw,27px)/1.4 var(--font-body);letter-spacing:-.015em;color:var(--ivory)}
 .about-copy>p{color:var(--ivory-2);max-width:36em}
 .about-copy>p+p{margin-top:18px!important}
 .principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:36px 0 28px;padding-top:24px;border-top:1px solid var(--line)}
-.principles dt{font:600 19px/1.25 var(--font-display);letter-spacing:-.01em;color:var(--ivory);margin-bottom:6px}
+.principles dt{font:600 19px/1.25 var(--font-body);letter-spacing:-.01em;color:var(--ivory);margin-bottom:6px}
 .principles dd{margin:0;font-size:16px;color:var(--ivory-2)}
 .about-social a{color:var(--ivory);font-weight:700;text-underline-offset:5px}
 
@@ -219,9 +219,9 @@ body.home{
 .faq .section-head{grid-template-columns:1fr;margin-bottom:0}
 .faq-list{border-top:1px solid var(--paper-rule)}
 .faq details{border-bottom:1px solid var(--paper-rule)}
-.faq summary{display:flex;justify-content:space-between;align-items:center;gap:24px;min-height:44px;cursor:pointer;list-style:none;padding:22px 0;font:500 clamp(18px,1.5vw,22px)/1.3 var(--font-display);letter-spacing:-.01em}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:24px;min-height:44px;cursor:pointer;list-style:none;padding:22px 0;font:500 clamp(18px,1.5vw,22px)/1.3 var(--font-body);letter-spacing:-.01em}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";flex:none;font:500 24px/1 var(--font-display);color:var(--cyan-deep)}
+.faq summary::after{content:"+";flex:none;font:500 24px/1 var(--font-body);color:var(--cyan-deep)}
 .faq details[open] summary::after{content:"–"}
 .faq details p{padding:0 0 24px;max-width:40em;color:var(--paper-ink-2);font-size:17px}
 
@@ -330,7 +330,7 @@ body.home{
 .care-breakdown summary{display:flex;align-items:center;gap:12px 24px;list-style:none;padding:20px 0;font-weight:700;cursor:pointer;line-height:1.35}
 .care-breakdown summary::-webkit-details-marker{display:none}
 .care-breakdown summary span{flex:1;font-size:15px;color:var(--paper-muted);font-weight:500}
-.care-breakdown summary::after{content:"+";color:var(--cyan-deep);font:500 24px/1 var(--font-display)}
+.care-breakdown summary::after{content:"+";color:var(--cyan-deep);font:500 24px/1 var(--font-body)}
 .care-breakdown[open] summary::after{content:"−"}
 .care-breakdown h3{font-size:19px}
 .pricing .service-action a,.site a{text-underline-offset:5px;line-height:1.55}
@@ -341,7 +341,7 @@ body.home{
 .home .bundle-hosting{font-size:16px}
 .home .section-head{margin-bottom:clamp(26px,3.2vw,46px)}
 .home .faq .section-head{margin-bottom:0}
-.home .work .spotlight-teaser-name strong{font:600 clamp(21px,2vw,30px)/1.25 var(--font-display);letter-spacing:-.025em}
+.home .work .spotlight-teaser-name strong{font:600 clamp(21px,2vw,30px)/1.25 var(--font-body);letter-spacing:-.025em}
 .home .faq .eyebrow,.pricing .section-head .eyebrow{color:#11677b}
 .home .bundle{background:linear-gradient(115deg,#131f27,#0a1016 70%);color:#fafafa}
 .bundle .eyebrow{color:var(--cyan)}

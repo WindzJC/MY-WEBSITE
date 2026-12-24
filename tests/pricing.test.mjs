@@ -22,6 +22,20 @@ const usd = (n) => "$" + Number(n).toLocaleString("en-US");
 const REGULAR = { "Author Website": 899, "Cinematic Book Trailer": 999, "Cinematic Author Film": 1299, "Original Illustrated Book Cover": 699, "Website + Trailer Bundle": 1699 };
 const DECEMBER = { "Author Website": 649, "Cinematic Book Trailer": 849, "Cinematic Author Film": 999, "Original Illustrated Book Cover": 449, "Website + Trailer Bundle": 1399 };
 
+const REFINEMENTS = "Design refinements until you’re satisfied, within the agreed scope";
+
+test("website design refinements have no round limit; other services confirm revisions in the quote", () => {
+  for (const page of [homepage, authorWebsites]) assert.doesNotMatch(page, /two (?:standard )?revision rounds/i);
+  const website = service.offers.find((offer) => offer.name === "Author Website");
+  assert.match(website.description, /Design refinements before launch until the author is satisfied, within the agreed scope, and 30-day post-launch bug fixes are included/);
+  for (const id of ["trailer-service", "cover-pricing"]) {
+    assert.match(serviceRows.find(([, rowId]) => rowId === id)[0], /<li>Revision plan confirmed in your quote<\/li>/, id);
+  }
+  for (const [row, id] of serviceRows) if (id !== "website-pricing") assert.doesNotMatch(row, /until you’re satisfied/, id);
+  const faqAnswer = graphOf(homepage).find((entry) => entry["@type"] === "FAQPage").mainEntity.find((q) => /How many revisions/.test(q.name)).acceptedAnswer.text;
+  assert.match(faqAnswer, /until you’re satisfied, within the agreed scope\. Most projects take about two rounds, but that isn’t a limit\./);
+});
+
 test("December special is labelled once, with its end date, inside the pricing section", () => {
   assert.equal((homepage.match(/December Special/g) ?? []).length, 1);
   assert.match(pricing, /<p class="promo-note promo-only"><span class="promo-tag">December Special<\/span> Special pricing available through December 31, 2026\.<\/p>/);
@@ -112,11 +126,13 @@ test("each service shows its benefit, price, visible limits, deliverables and a 
 test("website pricing keeps its material terms visible, not only inside details", () => {
   const website = serviceRows.find(([, id]) => id === "website-pricing")[0];
   const terms = website.match(/<p class="service-terms">([^<]+)<\/p>/)[1];
-  for (const text of ["One-time fee for the agreed scope", "Two revision rounds", "30 days of free post-launch bug fixes", "From year two, Website Care is required at $64 USD/month while Astra manages your website.", "Your first 12 months include standard domain registration, hosting, SSL, DNS management and essential technical maintenance."]) {
-    assert.ok(terms.includes(text), text);
-  }
-  assert.ok(terms.indexOf("Your first 12 months include standard domain registration, hosting, SSL, DNS management and essential technical maintenance.") < terms.indexOf("$64 USD/month"));
-  assert.match(website, /Two standard revision rounds included/);
+  assert.equal(terms, "One-time fee for the agreed scope. Your first year of hosting, domain and maintenance is included.");
+  // The year-two fee sits in the summary of the next row, so it shows while that row is closed.
+  const careSummary = pricing.match(/<summary id="care-heading">([\s\S]*?)<\/summary>/)[1];
+  assert.match(careSummary, /First year included · Website Care is \$64 USD\/month from year two while Astra manages your site/);
+  assert.ok(pricing.indexOf('id="website-pricing"') < pricing.indexOf('id="care-heading"') && pricing.indexOf('id="care-heading"') < pricing.indexOf('id="trailer-service"'), "care row directly follows the website service");
+  assert.ok(website.includes(`<li>${REFINEMENTS}</li>`));
+  assert.match(website, /30 days of post-launch website bug fixes are included/);
   assert.match(website, /Ownership and handoff follow the agreed terms/);
   assert.match(website, /additional functionality and later updates are quoted first/);
   assert.match(website, /href="\/author-websites"/);
@@ -138,7 +154,7 @@ test("service pages show the same December and regular prices with the end date"
 test("author website service page keeps its terms", () => {
   assert.ok(authorWebsites.includes("Your first 12 months include standard domain registration, hosting, SSL, DNS management and essential technical maintenance."));
   assert.match(authorWebsites, /Your quote confirms the hosting arrangement/);
-  assert.match(authorWebsites, /Two standard revision rounds included/);
+  assert.ok(authorWebsites.includes(`<li>${REFINEMENTS}</li>`));
   assert.match(authorWebsites, /30 days of post-launch bug fixes/);
   assert.match(authorWebsites, /Additional functionality and future updates are quoted and approved/);
 });
