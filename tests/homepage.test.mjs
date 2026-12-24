@@ -18,7 +18,7 @@ test("the homepage has seven sections, each answering one author question, in or
   assert.deepEqual(headings, [
     "Author websites",
     "What each service includes",
-    "From first idea to launch",
+    "From first idea to launch, and after",
     "A studio built around authors",
     "Questions authors ask",
     "Tell us about your book",
@@ -90,10 +90,12 @@ test("website education moves to Author Websites and the spotlight to Discover B
   }
 });
 
-test("how it works has three steps, explains the concept honestly and keeps a not-sure route", () => {
+test("how it works has four steps, explains the concept honestly and keeps a not-sure route", () => {
   const process = section("process");
   const steps = [...process.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
-  assert.deepEqual(steps, ["Tell us about your project", "Review your proposal", "Start your project"]);
+  assert.deepEqual(steps, ["Tell us about your project", "Review your proposal", "Start your project", "We stay with you"]);
+  assert.deepEqual([...process.matchAll(/class="step-num" aria-hidden="true">(\d)</g)].map((m) => m[1]), ["1", "2", "3", "4"]);
+  assert.ok(process.includes("<p>We don’t just send you files. For author websites, we set everything up, help you launch, and take care of your domain, hosting and technical maintenance for the first year. When your next book is ready, we can add it for you.</p>"));
   assert.match(process, /one first-draft direction, not a complete website/);
   assert.match(process, /Paid work starts with your approval\./);
   assert.match(process, /href="#start" data-service="guidance" data-inquiry-source="home-guidance"/);
@@ -102,7 +104,7 @@ test("how it works has three steps, explains the concept honestly and keeps a no
 test("about names the founder and makes no unverified claims", () => {
   const about = section("about");
   assert.match(about, /Astra Productions was founded by Windelle JC, who has spent more than six years creating trailers, websites and launch visuals for authors\./);
-  assert.match(about, /<dd>You work directly with Windelle\.<\/dd>/);
+  assert.match(about, /<dd>You work directly with Windelle, from the first idea to launch and beyond\.<\/dd>/);
   assert.match(about, /We don’t promise bestsellers\./);
   assert.match(about, /https:\/\/www\.youtube\.com\/@astraproduction/);
   assert.doesNotMatch(about, /testimonial|★|\d+\+ (clients|authors|projects)|award/i);

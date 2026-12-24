@@ -194,10 +194,10 @@ body.home{
 
 /* 04 How it works ---------------------------------------------------- */
 .process{background:var(--ink-2);padding-block:var(--section-y)}
-.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,64px);border-top:1px solid var(--line)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(24px,2.8vw,40px);border-top:1px solid var(--line)}
 .steps li{padding-top:28px}
 .step-num{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--cyan);border-radius:50%;font:600 18px/1 var(--font-body);color:var(--cyan);margin-bottom:18px}
-.steps h3{font-size:clamp(22px,1.9vw,28px);line-height:1.15;margin-bottom:12px}
+.steps h3{font-size:clamp(22px,1.7vw,25px);line-height:1.15;margin-bottom:12px}
 .steps p{color:var(--ivory-2)}
 .process-alt{margin-top:clamp(36px,4vw,56px)!important;color:var(--ivory-2);font-size:17.5px}
 .process-alt a{color:var(--ivory);font-weight:700;text-decoration:underline;text-decoration-color:var(--cyan);text-decoration-thickness:2px;text-underline-offset:6px}
@@ -280,6 +280,7 @@ body.home{
   .bundle{grid-template-columns:1fr}
   .bundle-offer{border-left:0;border-top:1px solid var(--line);padding:24px 0 0}
 }
+@media (min-width:981px) and (max-width:1240px){.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 48px}}
 @media (max-width:980px){
   .section-head,.about,.contact,.bundle,.faq{grid-template-columns:1fr}
   .faq .section-head{margin-bottom:8px}
