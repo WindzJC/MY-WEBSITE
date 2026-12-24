@@ -151,11 +151,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const creditLink = document.querySelector("[data-credit-link]");
     const label = reelToggle.querySelector(".reel-toggle-label");
     const icon = reelToggle.querySelector("svg");
+    const controls = document.querySelector("[data-reel-controls]");
+    const frame = controls?.querySelector("[data-frame]");
     let current = 0;
     let timer = null;
     const show = (index) => {
       shots[current].classList.remove("is-on");
       current = (index + shots.length) % shots.length;
+      if (frame) frame.textContent = String(current + 1).padStart(2, "0");
       const shot = shots[current];
       shot.querySelector("img")?.setAttribute("loading", "eager");
       shot.classList.add("is-on");
@@ -182,6 +185,19 @@ document.addEventListener("DOMContentLoaded", () => {
       setPaused(true);
     };
     reelToggle.hidden = false;
+    if (controls) {
+      controls.hidden = false;
+      controls.querySelectorAll("[data-frame-step]").forEach((button) => {
+        button.addEventListener("click", () => {
+          pause();
+          show(current + Number(button.dataset.frameStep));
+        });
+      });
+    }
+    // Keep the chosen film steady while the visitor reaches its play button.
+    creditLink.addEventListener("focus", pause);
+    creditLink.addEventListener("pointerenter", pause);
+    reduceMotion.addEventListener("change", (event) => { if (event.matches) pause(); });
     // Hold the stills while a trailer plays; resume only if they were running.
     let heldByPlayer = false;
     document.addEventListener("astra:player", (event) => {

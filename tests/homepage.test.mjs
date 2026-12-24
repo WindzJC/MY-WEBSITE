@@ -16,11 +16,11 @@ test("the homepage has seven sections, each answering one author question, in or
   assert.deepEqual(ids, ["overview", "work", "pricing", "process", "about", "faq", "start"]);
   const headings = [...main.matchAll(/<h2 id="[^"]+">([^<]+)<\/h2>/g)].map((m) => m[1]);
   assert.deepEqual(headings, [
-    "Made for one author at a time.",
-    "What you get, and what it costs.",
-    "Three simple steps.",
-    "Personal attention, from first message to final file.",
-    "What authors ask us.",
+    "Author websites",
+    "What each service includes",
+    "From first idea to launch",
+    "A studio built around authors",
+    "Questions authors ask",
     "Tell us about your book",
   ]);
   assert.equal((homepage.match(/<h1[ >]/g) ?? []).length, 1);
@@ -28,13 +28,17 @@ test("the homepage has seven sections, each answering one author question, in or
 
 test("the hero leads with value and offers one primary action", () => {
   const hero = section("overview");
-  assert.match(hero, /<h1 id="hero-title">Make them feel <em>the story\.<\/em><\/h1>/);
-  assert.match(hero, /Focus on writing\. We handle the creative and technical work behind custom author websites, cinematic trailers, author films and original covers, helping readers discover your books\./);
+  assert.match(hero, /Creative studio for authors/);
+  assert.match(hero, /Make readers<br> feel <em>your story[.]<\/em>/);
+  assert.match(hero, /Give readers one place to explore your books with a custom author website/);
+  assert.match(hero, /cinematic trailers, author films and illustrated covers/);
+  assert.match(hero, /href="#work">See our work/);
+  assert.deepEqual([...hero.matchAll(/data-frame-step="([^"]+)" aria-label="[^"]+"/g)].map(m => m[1]), ["-1", "1"]);
   assert.ok(hero.indexOf('class="lede"') < hero.indexOf('class="cta"'), "the benefit sentence precedes the action");
   assert.equal((hero.match(/class="cta"/g) ?? []).length, 1, "one primary call to action");
   assert.match(hero, /<a class="cta" href="#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept"[^>]*>Request a Free Homepage Concept/);
-  assert.match(hero, /<strong>No charge\. No obligation\.<\/strong> For eligible author-website projects/);
-  assert.match(hero, /a concept, not a complete free website/);
+  assert.match(hero, /No charge[.] No obligation[.]/);
+  assert.match(hero, /Eligible authors receive a first draft of their homepage design before deciding on a full website/);
   // Stills only from published trailers, with an accessible pause control that starts hidden until JS runs.
   for (const [, src] of hero.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.match(src, /^\/cinema\/hero\/(hide|kovalenko|girl)-(wide|4x3)\.webp$/);
   assert.match(hero, /<button class="reel-toggle" type="button" aria-pressed="false" data-reel-toggle hidden>/);
@@ -55,7 +59,7 @@ test("Our Work shows commissioned work, labelled concepts and published trailers
   assert.deepEqual(trailers, ["luX6gA05Si4", "fNwTSZKmpis", "YJNUH5L8cFc"], "a short, three-film preview");
   assert.equal((work.match(/<article class="site /g) ?? []).length, 3, "one compact row of three websites");
   assert.equal((work.match(/href="\/our-work[^"]*"/g) ?? []).length, 1, "one full-portfolio destination");
-  assert.match(work, /href="\/our-work"[^>]*>Explore Our Work/);
+  assert.match(work, /href="\/our-work"[^>]*>View full portfolio/);
   assert.doesNotMatch(homepage, /See what your author website could become|CLIENT WEBSITE/);
   assert.doesNotMatch(work, /tony-abruzzo|One Sky|gilbride|ongkeko/i);
 });
@@ -87,9 +91,9 @@ test("website education moves to Author Websites and the spotlight to Discover B
 test("how it works has three steps, explains the concept honestly and keeps a not-sure route", () => {
   const process = section("process");
   const steps = [...process.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
-  assert.deepEqual(steps, ["Tell us about your project", "Review the creative direction and proposal", "Approve the work when you’re ready"]);
+  assert.deepEqual(steps, ["Tell us about your project", "Review your proposal", "Start your project"]);
   assert.match(process, /one first-draft direction, not a complete website/);
-  assert.match(process, /Nothing starts until you agree\./);
+  assert.match(process, /Paid work starts with your approval\./);
   assert.match(process, /href="#start" data-service="guidance" data-inquiry-source="home-guidance"/);
 });
 
