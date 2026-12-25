@@ -90,7 +90,7 @@ test("bundle savings hold at both December and regular prices", () => {
   ]);
   assert.equal((bundleCard.match(/Save \$/g) ?? []).length, 2);
   assert.doesNotMatch(bundleCard, /\$1,299|\$400|<del\b/);
-  assert.match(bundleCard, /From year two, Website Care is required at \$64 USD\/month while Astra manages your website/);
+  assert.match(bundleCard, /After that, Website Care is optional at \$64 USD\/month\./);
   assert.match(bundleCard, /Your first 12 months include standard domain registration, hosting, SSL, DNS management and essential technical maintenance/);
   assert.match(bundleCard, /href="#start" data-service="bundle" data-inquiry-intent="quote"/);
   const offer = service.offers.find((o) => o.name === "Website + Trailer Bundle");
@@ -98,7 +98,7 @@ test("bundle savings hold at both December and regular prices", () => {
   for (const name of ["Author Website", "Website + Trailer Bundle"]) {
     const description = service.offers.find(item => item.name === name).description;
     assert.match(description, /standard domain registration, hosting, SSL, DNS management and essential technical maintenance for the first 12 months/i);
-    assert.match(description, /year two at 64 USD per month/);
+    assert.match(description, /After that, Website Care is optional at 64 USD per month\./);
   }
   // Earlier prices stay retired everywhere: the first December set, the old film price and old bundle savings.
   for (const page of [homepage, authorWebsites, bookTrailers]) {
@@ -129,7 +129,7 @@ test("website pricing keeps its material terms visible, not only inside details"
   assert.equal(terms, "One-time fee for the agreed scope. Your first year of hosting, domain and maintenance is included.");
   // The year-two fee sits in the summary of the next row, so it shows while that row is closed.
   const careSummary = pricing.match(/<summary id="care-heading">([\s\S]*?)<\/summary>/)[1];
-  assert.match(careSummary, /First year included · Website Care is \$64 USD\/month from year two while Astra manages your site/);
+  assert.match(careSummary, /<span>First year included\. After that, Website Care is optional at \$64 USD\/month\.<\/span>/);
   assert.ok(pricing.indexOf('id="website-pricing"') < pricing.indexOf('id="care-heading"') && pricing.indexOf('id="care-heading"') < pricing.indexOf('id="trailer-service"'), "care row directly follows the website service");
   assert.ok(website.includes(`<li>${REFINEMENTS}</li>`));
   assert.match(website, /30 days of post-launch website bug fixes are included/);
@@ -245,7 +245,7 @@ test("cinematic author film is $999 in December, $1,299 regular, with a quote CT
   assert.ok(!service.offers.some((offer) => /film/i.test(offer.name) && /bundle/i.test(offer.name)), "no author film bundle");
 });
 
-test("monthly care is required for Astra management, inclusive and independent of promotional development pricing", () => {
+test("monthly care is an optional choice after the first year, inclusive and independent of promotional development pricing", async () => {
   for (const page of [homepage, authorWebsites]) {
     for (const date of ["2026-12-09", "2027-01-02"]) {
       const html = promoPricing(new Date(date)).transformIndexHtml(page);
@@ -258,17 +258,28 @@ test("monthly care is required for Astra management, inclusive and independent o
       assert.doesNotMatch(html, /maintenance beyond the 30-day defect support/);
       assert.equal((care.match(/<dt>/g) ?? []).length, 3);
       for (const term of [
-        "Website development", "First 12 months included", "From year two · $64 USD/month",
+        "Website development", "First 12 months included", "From year two, it’s your choice",
         "standard domain renewal", "hosting", "SSL", "DNS", "technical maintenance", "backups and restoration assistance",
         "technical support", "up to six hours of routine content updates per 12 paid months", "30 days of post-launch technical bug fixes",
-        "We quote first-year content updates separately unless already included in your agreement", "required while Astra manages your website", "date agreed for year two",
+        "We quote first-year content updates separately unless already included in your agreement", "date agreed for year two",
       ]) assert.ok(care.includes(term), term);
-      assert.doesNotMatch(html, /optional (?:annual )?(?:Website )?Care|opt into Website Care/i);
+      const explanation = "After your first year, you choose. We can keep looking after your website for $64 USD/month, or you can take it over and we’ll help you move it. It’s your website either way.";
+      assert.equal(html.split(explanation).length - 1, 1, "the full choice is explained once per page");
+      assert.ok(care.includes(explanation));
+      for (const term of [
+        "We’ll contact you before the year ends, and nothing is charged automatically", "We hand over your website files and domain",
+        "one standard move to your provider at no charge", "You then pay that provider for hosting and domain renewal",
+        "we host and maintain your website only if you choose Website Care",
+      ]) assert.ok(care.includes(term), term);
+      assert.doesNotMatch(html, /Care is required|required managed care|care (?:is )?mandatory/i);
       assert.match(care, /Existing quotes and agreements are honored/);
       assert.match(care, /advance quote and your approval|quote it in advance and wait for your approval/);
       assert.doesNotMatch(care, /promo-only|regular-only/);
     }
   }
+  const script = await read("script.js");
+  assert.match(script, /After the first year, Website Care is optional at \$64 USD\/month\./);
+  assert.doesNotMatch(script, /Care is required/i);
   assert.match(authorWebsites, /website remains yours/);
   assert.match(authorWebsites, /transfer it to another provider/);
   assert.match(authorWebsites, /No automatic overage charges/);

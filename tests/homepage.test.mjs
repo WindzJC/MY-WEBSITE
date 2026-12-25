@@ -158,7 +158,7 @@ test("FAQ keeps every material disclosure in seven questions, matching its struc
   assert.deepEqual(schema.mainEntity.map((q) => q.name), questions);
   for (const text of [
     /not a complete free website/, /no payment or obligation to view the draft/, /existing quotes are honored/,
-    /Your website remains yours/, /transfer it to another provider/, /Website Care is required at \$64 USD\/month while Astra manages your website/,
+    /Your website remains yours/, /transfer it to another provider/, /After the first year, Website Care is optional at \$64 USD\/month/,
     /no automatic payment collection/, /We refine your website design with you before launch until you’re satisfied, within the agreed scope\. Most projects take about two rounds, but that isn’t a limit\./,
     /30 days of post-launch bug fixes/, /Revision plans for trailers, films and covers are confirmed in your quote/,
     /quoted and approved first/, /no one can honestly guarantee sales or traffic/, /traffic and book sales depend on many factors/,

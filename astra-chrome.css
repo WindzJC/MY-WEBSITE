@@ -113,6 +113,7 @@ body:has(.astra-player[open]){overflow:hidden}
 .website-care :is(h2,h3){font-family:var(--font-display);font-weight:var(--weight-display);letter-spacing:var(--tracking-display)}
 .website-care :is(h2,h3){font-size:clamp(1.35rem,2vw,1.75rem);line-height:1.2}
 .website-care p,.website-care dd{max-width:72ch;margin:.65rem 0 0;font:400 1.03125rem/1.6 var(--font-body)}
+.website-care :is(p + h3,details + details){margin-top:1.4rem}
 .website-care dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1.2rem 2rem;margin:1.15rem 0;max-width:68rem}
 .website-care dt{font-size:1.125rem;font-weight:700}
 .website-care dd{margin:.3rem 0 0}

@@ -321,7 +321,7 @@ document.addEventListener("DOMContentLoaded", () => {
       : inquiryIntros[nextMode];
     if (isWebsite && nextMode === "quote") inquiryIntro.textContent += " Prefer to see a direction first? Choose the free homepage concept above.";
     if (isWebsite || key === "bundle") {
-      inquiryIntro.textContent += " For new Astra-managed websites, the one-time fee covers standard domain registration, hosting, SSL, DNS management and essential technical maintenance for the first 12 months. Development bug fixes are included for 30 days after launch. From year two, Website Care is required at $64 USD/month while Astra manages your website. You can transfer your site to another provider.";
+      inquiryIntro.textContent += " For new Astra-managed websites, the one-time fee covers standard domain registration, hosting, SSL, DNS management and essential technical maintenance for the first 12 months. Development bug fixes are included for 30 days after launch. After the first year, Website Care is optional at $64 USD/month. You can transfer your site to another provider.";
     }
     const submit = contactForm.querySelector('button[type="submit"]');
     if (submit) submit.textContent = nextMode === "concept" ? "Request My Free Homepage Concept"
