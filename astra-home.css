@@ -28,7 +28,7 @@ body.home{
 .textlink:hover{text-decoration-color:currentColor}
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* Contained sections share one frame; full-bleed sections pad to the same content edge. */
-.hero,.work,.about,.contact{max-width:var(--frame);margin:0 auto;padding-inline:var(--gutter)}
+.hero,.about,.contact{max-width:var(--frame);margin:0 auto;padding-inline:var(--gutter)}
 .pricing,.process,.faq{padding-inline:var(--bleed)}
 
 /* Buttons: one primary style, one secondary style. */
@@ -116,25 +116,80 @@ body.home{
   .credit-watch svg{width:30px;height:30px;padding:6px}
 }
 
-/* 02 Portfolio. The quiet frame around each page keeps the original art intact. */
+/* 02 Portfolio. Full-width author worlds, then trailers and Spotlight on the shared content edge. */
+.work>:not(.sites){margin-inline:var(--bleed)}
 .work{padding-block:var(--section-y)}
 .work .section-head{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:20px}
 .explore a,.spotlight-link{font-weight:650;font-size:16px;display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none}
 .explore a:hover,.spotlight-link:hover{color:var(--cyan)}
-.label{display:block;color:var(--cyan);letter-spacing:.1em}
-.label.is-concept{color:var(--concept)}
-.sites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,2.2vw,32px)}
-.site{position:relative;display:flex;flex-direction:column;align-items:start}
-.site figure{width:100%;padding:7% 6% 0;margin-bottom:22px;background:linear-gradient(140deg,#c3d6dc,#82989f);border-radius:var(--radius);overflow:hidden}
-.site:nth-child(2) figure{background:linear-gradient(145deg,#9a7272,#503337)}
-.site:nth-child(3) figure{background:linear-gradient(145deg,#e6cb92,#bc9455)}
-.site figure::before{content:"";display:block;height:14px;border-radius:6px 6px 0 0;background:radial-gradient(circle at 9px 50%,#888 1.5px,transparent 2px),radial-gradient(circle at 16px 50%,#999 1.5px,transparent 2px),radial-gradient(circle at 23px 50%,#aaa 1.5px,transparent 2px),#eee}
-.site img{width:100%;box-shadow:0 8px 24px #12172344}
-.site h3{margin:8px 0;font-size:clamp(23px,2vw,31px);line-height:1.12}
-.site p:not(.label){margin-bottom:8px;color:var(--ivory-2);font-size:16.5px;text-wrap:pretty}
-.site a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:16px;margin-top:auto}
+/* Each website sits in its author's own colours, sampled from the page itself. By default every scene paints its
+   own background and blends into the next. With motion allowed, script.js adds .is-live and the whole window
+   changes from one world to the next instead. */
+.label{display:block}
+.sites{--ink-0:#090d11;--blend-in:clamp(96px,14svh,150px);--blend-out:clamp(110px,16svh,160px);--dim:.8s ease-in-out;
+  position:relative;isolation:isolate;overflow:clip;padding-block:var(--blend-in) var(--blend-out)}
+.world-paper,.sites[data-world="paper"]{--fg:#14284f;--fg-2:#22304a;--tag:#7f1722;--line-w:#7f1722;--flip:0s linear .7s}
+.world-rose,.sites[data-world="rose"]{--fg:#fbf0ee;--fg-2:#eedcda;--tag:#ffb4ba;--line-w:#e0657a;--flip:0s linear .33s}
+.world-sun,.sites[data-world="sun"]{--fg:#1d3936;--fg-2:#223b38;--tag:#1b5450;--line-w:#1b5450;--flip:0s linear .4s}
+.sites.is-live .site{--fg:inherit;--fg-2:inherit;--tag:inherit;--line-w:inherit;--flip:inherit}
+/* Soft edges: out of the dark above, and back into it before the trailers. */
+.sites::before,.sites::after{content:"";position:absolute;z-index:-1;inset-inline:0;pointer-events:none}
+.sites::before{top:0;height:calc(var(--blend-in) * 1.15);background:linear-gradient(180deg,var(--ink-0) 0%,rgb(9 13 17/.93) 14%,rgb(58 36 20/.64) 40%,rgb(140 98 50/.24) 70%,transparent)}
+.sites::after{bottom:0;height:calc(var(--blend-out) * 1.1);background:linear-gradient(0deg,var(--ink-0) 0%,rgb(9 13 17/.95) 14%,rgb(52 30 14/.72) 42%,rgb(150 84 22/.32) 70%,transparent)}
+.worlds{display:none}
+/* Stacked worlds. Each change passes through a colour the two authors share: wine into Robert, sunrise coral into David. */
+.worlds i{position:absolute;inset:0;opacity:0}
+.worlds .paper{opacity:1}
+.worlds .wine{background:#6a1b2b}
+.worlds .dawn{background:linear-gradient(180deg,#e08650,#eda055)}
+.worlds :is(.wine,.dawn){transition:opacity .6s ease-in-out .42s}
+.worlds :is(.rose,.sun){transition:opacity .75s ease-in-out}
+.worlds .paper,.world-paper{background:radial-gradient(120% 90% at 18% 8%,rgb(255 250 236/.62),transparent 58%),radial-gradient(120% 110% at 100% 100%,rgb(176 132 66/.3),transparent 60%),#ecddbc url("/worlds/paper.webp") 0 0/640px}
+.worlds .rose,.world-rose{background:url("/worlds/grain.png"),#0b090c}
+.worlds .sun,.world-sun{background:radial-gradient(90% 80% at 6% 0%,#fdf3da 0%,rgb(253 243 218/.55) 34%,transparent 66%),#f6cf66}
+
+.site{position:relative;color:var(--fg);padding:clamp(28px,5.8svh,66px) var(--bleed);transition:color var(--flip)}
+.site-in{--shot:min(100%,(100svh - 190px) * 1.5556);position:relative;display:grid;grid-template-columns:minmax(260px,.36fr) minmax(0,1fr);gap:clamp(32px,4vw,68px);align-items:center;max-width:1560px;margin-inline:auto}
+.site figure{position:relative;width:var(--shot);grid-column:2;grid-row:1;justify-self:end}
+.site figure img{position:relative;width:100%;aspect-ratio:1400/900;object-fit:cover}
+.site-copy{grid-column:1;grid-row:1}
+.world-rose .site-in{grid-template-columns:minmax(0,1fr) minmax(260px,.36fr)}
+.world-rose figure{grid-column:1;justify-self:start}
+.world-rose .site-copy{grid-column:2}
+.site .label,.site .label.is-concept{color:var(--tag);font-size:14px;letter-spacing:.09em;transition:color var(--flip)}
+.site h3{margin:12px 0 14px;font-size:clamp(36px,3.5vw,58px);line-height:1.03}
+.site p:not(.label){margin-bottom:14px;color:var(--fg-2);font-size:clamp(17.5px,1.3vw,20px);line-height:1.55;text-wrap:pretty;transition:color var(--flip)}
+.site a{display:inline-flex;align-items:center;gap:7px;min-height:48px;font-size:18px;font-weight:700;text-decoration-color:var(--line-w);text-decoration-thickness:2px}
 .site a::after{content:"";position:absolute;inset:0}
-.site:focus-within h3,.site:hover h3{color:var(--cyan)}
+.site a:hover{text-decoration-thickness:3px}
+.home main .site a:focus-visible{outline-color:currentColor}
+
+/* Jeffery: a page laid on the open case file. */
+.world-paper figure img{box-shadow:0 1px 2px rgb(74 50 14/.35),0 26px 50px -22px rgb(74 50 14/.55)}
+/* Robert: the light comes from the rose in his page. */
+.world-rose figure::before{content:"";position:absolute;z-index:-1;left:72.5%;top:47%;width:172%;aspect-ratio:1.25;translate:-50% -50%;background:radial-gradient(closest-side,rgb(214 44 74/.62) 0%,rgb(190 34 64/.46) 30%,rgb(150 24 52/.26) 52%,rgb(104 16 40/.1) 76%,transparent);pointer-events:none}
+/* David: his teal circle, his sun and his mustard hill. */
+.world-sun figure::before{content:"";position:absolute;z-index:-1;right:-9%;top:-13%;width:52%;aspect-ratio:1;border-radius:50%;background:#a5cfc6;pointer-events:none}
+.world-sun figure img{border:clamp(5px,.6vw,9px) solid #fffaf0;border-radius:6px;box-shadow:0 2px 0 rgb(39 62 59/.18),0 26px 46px -22px rgb(98 62 6/.6)}
+
+.sites.is-live .worlds{display:block;position:sticky;z-index:-2;top:0;height:100lvh;margin:calc(-1 * var(--blend-in)) 0 calc(-100lvh + var(--blend-in));overflow:hidden}
+[data-world="rose"]>.worlds :is(.wine,.rose),[data-world="sun"]>.worlds i{opacity:1}
+[data-world="rose"]>.worlds .wine,[data-world="sun"]>.worlds .dawn{transition:opacity .6s ease-in-out}
+[data-world="rose"]>.worlds .rose,[data-world="sun"]>.worlds .sun{transition:opacity .75s ease-in-out .36s}
+.sites.is-live .site{background:none}
+/* Prepared before they are needed, so the first change does not stutter on a phone. */
+.sites.is-live .worlds i,.sites.is-live figure::before{will-change:opacity}
+.sites.is-live figure::before{opacity:0;transition:opacity var(--dim)}
+.sites.is-live[data-world="rose"] .world-rose figure::before,.sites.is-live[data-world="sun"] .world-sun figure::before{opacity:1}
+/* Without motion: each scene keeps its own ground and eases in from the colour before it. */
+.sites:not(.is-live){padding-block:0}
+.sites:not(.is-live)::before,.sites:not(.is-live)::after{z-index:1}
+.sites:not(.is-live) .world-paper{padding-top:calc(var(--blend-in) + clamp(28px,5.8svh,66px))}
+.sites:not(.is-live) .world-sun{padding-bottom:calc(var(--blend-out) + clamp(28px,5.8svh,66px))}
+.sites:not(.is-live) .site{isolation:isolate;overflow:clip}
+.sites:not(.is-live) .site+.site::before{content:"";position:absolute;z-index:-2;inset:0 0 auto;height:min(120px,16svh)}
+.sites:not(.is-live) .world-rose::before{background:linear-gradient(#e8d6b2,rgb(120 70 52/.6) 45%,transparent)}
+.sites:not(.is-live) .world-sun::before{background:linear-gradient(#0b090c,rgb(130 72 22/.6) 45%,transparent)}
 .programme{margin-top:clamp(42px,5vw,76px)}
 .programme-head{display:flex;justify-content:space-between;align-items:baseline;gap:20px;border-top:1px solid var(--line);padding-top:clamp(26px,4vw,50px)}
 .programme-head h3,.work .spotlight-teaser h3{font-size:clamp(27px,3vw,42px);line-height:1.1}
@@ -284,9 +339,6 @@ body.home{
 @media (max-width:980px){
   .section-head,.about,.contact,.bundle,.faq{grid-template-columns:1fr}
   .faq .section-head{margin-bottom:8px}
-  .sites{grid-template-columns:1fr 1fr}
-  .site.is-commissioned{grid-column:1 / -1}
-  .site.is-commissioned figure{max-width:720px}
   .steps{grid-template-columns:1fr;gap:8px}
   .steps li{display:grid;grid-template-columns:60px minmax(0,1fr);column-gap:12px}
   .steps .step-num{grid-row:span 2;margin:0}
@@ -302,11 +354,6 @@ body.home{
   .bundle{padding:28px 22px}
   .bundle ul{grid-template-columns:1fr}
   .bundle-cta{font-size:16px;padding:0 16px}
-  .sites{gap:28px 16px}
-  .site.is-concept p:not(.label){display:none}
-  .site h3{font-size:20px}
-  .site.is-commissioned h3{font-size:26px}
-  .site .label{font-size:12.5px;letter-spacing:.08em}
   .films{grid-template-columns:1fr;gap:16px}
   .films li{display:grid;grid-template-columns:132px minmax(0,1fr);column-gap:16px;align-items:center}
   .films .film{grid-row:span 2}
@@ -350,10 +397,6 @@ body.home{
 .home .bundle :focus-visible{outline-color:var(--cyan)}
 .home .contact-form :is(select,input:not([type="radio"]),textarea){border-color:#566068}
 @media(max-width:980px){
-  .site.is-commissioned{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;gap:0 24px;align-content:center}
-  .site.is-commissioned figure{grid-row:span 4;align-self:center;margin:0}
-  .site.is-commissioned .label{align-self:end}
-  .site.is-commissioned a{align-self:start;margin:0}
   .home .website-care{padding-left:0}
   .care-breakdown summary{display:grid;grid-template-columns:1fr auto;gap:5px}
   .care-breakdown summary span{grid-row:2}
@@ -362,13 +405,6 @@ body.home{
 @media(max-width:760px){
   .work .section-head{display:block;margin-bottom:20px}
   .explore a{margin-top:8px}
-  .site.is-commissioned{display:flex}
-  .site.is-commissioned .label{align-self:flex-start}
-  .site.is-commissioned figure{margin:0 0 18px}
-  .site figure{margin-bottom:14px}
-  .site a{font-size:15px}
-  .site figure::before{height:10px}
-  .site .label.is-concept{font-size:11.5px;letter-spacing:.04em}
   .home .work .section-head{margin-bottom:18px}
   .home .promo-tag{width:fit-content}
   .home .promo-note{display:grid;gap:8px}
@@ -376,9 +412,25 @@ body.home{
   .home .website-care{padding-left:0}
   .contact-form{gap:18px}
 }
-@media(max-width:360px){.sites{grid-template-columns:minmax(0,1fr)}.site.is-concept p:not(.label){display:block}}
 @media(prefers-reduced-motion:no-preference){
-  .site figure::before,.site figure img{transition:transform .38s ease}
-  .site:is(:hover,:focus-within) figure img,.site:is(:hover,:focus-within) figure::before{transform:translateY(-4px)}
   .cta,.submit,.credit-watch svg,.work-link{transition:color .2s,background-color .2s}
+}
+
+/* Author worlds on tablets and phones: the website first, then its words. */
+@media(max-width:900px){
+  .site-in,.world-rose .site-in{display:block}
+  .site-in{--shot:min(100%,(100svh - 400px) * 1.5556)}
+  .site figure{margin-bottom:22px}
+  .site h3{margin:6px 0 10px;font-size:clamp(34px,10.4vw,48px)}
+}
+@media(max-width:760px){
+  .sites{--blend-in:92px;--blend-out:116px}
+  .site{padding-inline:12px;padding-block:26px}
+  .site-copy{padding-inline:calc(var(--gutter) - 12px)}
+  .site-in{--shot:100%}
+  /* Trim only the pages' blank side margins, so the words in them are larger. */
+  .site figure img{aspect-ratio:1350/900}
+  .world-paper figure img{aspect-ratio:1180/900}
+  .site p:not(.label){font-size:17.5px;margin-bottom:8px}
+  .site .label,.site .label.is-concept{font-size:13.5px;letter-spacing:.07em}
 }

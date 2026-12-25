@@ -224,6 +224,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Author websites: the background becomes each author's world as their scene passes the middle of the window.
+  // This only reads position. Without it, or with reduced motion, each scene keeps its own painted background.
+  const worlds = document.querySelector(".sites");
+  if (worlds && "IntersectionObserver" in window) {
+    const setLive = () => worlds.classList.toggle("is-live", !reduceMotion.matches);
+    worlds.dataset.world = "paper";
+    const worldObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => { if (entry.isIntersecting) worlds.dataset.world = entry.target.dataset.world; });
+    }, { rootMargin: "-55% 0px -45% 0px" });
+    worlds.querySelectorAll(".site").forEach((scene) => worldObserver.observe(scene));
+    setLive();
+    reduceMotion.addEventListener("change", setLive);
+  }
+
   // Legacy pages may still render a header action; keep it out of the way on small screens.
   const mobileCta = document.querySelector(".studio-home .as-header-cta");
   const mobileCtaHideTargets = [

@@ -59,11 +59,22 @@ test("Our Work shows commissioned work, labelled concepts and published trailers
   assert.ok(work.indexOf("Commissioned author website") < work.indexOf("Homepage concept"));
   const trailers = [...work.matchAll(/<a class="film" href="([^"]+)"[^>]*aria-label="Watch [^"]+"/g)].map((m) => trailerIdFrom(m[1]));
   assert.deepEqual(trailers, ["luX6gA05Si4", "fNwTSZKmpis", "YJNUH5L8cFc"], "a short, three-film preview");
-  assert.equal((work.match(/<article class="site /g) ?? []).length, 3, "one compact row of three websites");
+  assert.equal((work.match(/<article class="site /g) ?? []).length, 3, "three websites");
   assert.equal((work.match(/href="\/our-work[^"]*"/g) ?? []).length, 1, "one full-portfolio destination");
   assert.match(work, /href="\/our-work"[^>]*>View full portfolio/);
   assert.doesNotMatch(homepage, /See what your author website could become|CLIENT WEBSITE/);
   assert.doesNotMatch(work, /tony-abruzzo|One Sky|gilbride|ongkeko/i);
+});
+
+test("each author website has its own world, and the background change never moves the scroll", async () => {
+  const work = section("work");
+  assert.deepEqual([...work.matchAll(/<article class="site [^"]*" data-world="([^"]+)"/g)].map((m) => m[1]), ["paper", "rose", "sun"]);
+  const css = await read("astra-home.css");
+  for (const world of ["paper", "rose", "sun"]) assert.match(css, new RegExp(`\\.world-${world}[,{]`), `${world} is painted without JavaScript`);
+  const script = await read("script.js");
+  const block = script.slice(script.indexOf("// Author websites: the background"), script.indexOf("// Legacy pages may still render"));
+  assert.match(block, /toggle\("is-live", !reduceMotion\.matches\)/);
+  assert.doesNotMatch(block, /scrollTo|scrollBy|preventDefault|"wheel"|"scroll"/);
 });
 
 test("the free review, Lantern Keeper example, reader journey and spotlight leave the homepage", () => {
