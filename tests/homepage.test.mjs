@@ -66,6 +66,17 @@ test("Our Work shows commissioned work, labelled concepts and published trailers
   assert.doesNotMatch(work, /tony-abruzzo|One Sky|gilbride|ongkeko/i);
 });
 
+test("phone showcases use individual details and the work header links directly to trailers", async () => {
+  const work = section("work");
+  for (const author of ["jeffery-sealing", "robert-maiden", "david-graham"]) {
+    assert.ok(work.includes(`<source media="(max-width: 760px)" srcset="/case-studies/${author}-detail.webp" /><img src="/case-studies/${author}-author-website.webp"`), author);
+    const asset = await readFile(new URL(`../public/case-studies/${author}-detail.webp`, import.meta.url));
+    assert.equal(asset.toString("ascii", 8, 12), "WEBP");
+  }
+  assert.match(work, /href="#programme-title">Watch trailers/);
+  assert.match(work, /id="programme-title">Cinematic book trailers/);
+});
+
 test("Jeffery Sealing's trailer leads the trailers with his own words, shown once", () => {
   const programme = section("work").match(/<div class="programme"[\s\S]*?<\/ol>/)?.[0] ?? "";
   const feature = programme.match(/<article class="feature"[\s\S]*?<\/article>/)?.[0] ?? "";
