@@ -229,11 +229,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const worlds = document.querySelector(".sites");
   if (worlds && "IntersectionObserver" in window) {
     const setLive = () => worlds.classList.toggle("is-live", !reduceMotion.matches);
-    worlds.dataset.world = "paper";
+    const scenes = [...worlds.querySelectorAll(".site")];
+    const reached = new Set();
+    worlds.dataset.world = scenes[0].dataset.world;
+    // The watched area reaches far above the window, so scenes skipped by a jump down the page still count as reached.
     const worldObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => { if (entry.isIntersecting) worlds.dataset.world = entry.target.dataset.world; });
-    }, { rootMargin: "-55% 0px -45% 0px" });
-    worlds.querySelectorAll(".site").forEach((scene) => worldObserver.observe(scene));
+      entries.forEach((entry) => reached[entry.isIntersecting ? "add" : "delete"](entry.target));
+      worlds.dataset.world = (scenes.findLast((scene) => reached.has(scene)) ?? scenes[0]).dataset.world;
+    }, { rootMargin: "100000px 0px -45% 0px" });
+    scenes.forEach((scene) => worldObserver.observe(scene));
     setLive();
     reduceMotion.addEventListener("change", setLive);
   }

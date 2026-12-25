@@ -32,7 +32,7 @@ test("main Our Work page displays the seven verified author website projects", (
   assert.equal(cards.length, 7, "all seven projects are on the main Our Work page");
 
   for (const url of [
-    "jeffery-sealing-website.pages.dev",
+    "www.jefferysealing.com",
     "david-graham-website.pages.dev",
     "predator-awareness-website.pages.dev",
     "michael-s-website-2m5.pages.dev",

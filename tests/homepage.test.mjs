@@ -52,7 +52,7 @@ test("the hero leads with value and offers one primary action", () => {
 test("Our Work shows commissioned work, labelled concepts and published trailers with one portfolio link", () => {
   const work = section("work");
   assert.equal((work.match(/Commissioned author website/g) ?? []).length, 1);
-  assert.match(work, /jeffery-sealing-website\.pages\.dev/);
+  assert.match(work, /href="https:\/\/www\.jefferysealing\.com\/"/);
   assert.match(work, /25 books\. Two author names\. One clear home/);
   const concepts = [...work.matchAll(/<p class="label is-concept">Homepage concept<\/p>\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
   assert.deepEqual(concepts, ["Robert S. Maiden", "David Graham"]);
@@ -66,6 +66,33 @@ test("Our Work shows commissioned work, labelled concepts and published trailers
   assert.doesNotMatch(work, /tony-abruzzo|One Sky|gilbride|ongkeko/i);
 });
 
+test("Jeffery Sealing's trailer leads the trailers with his own words, shown once", () => {
+  const programme = section("work").match(/<div class="programme"[\s\S]*?<\/ol>/)?.[0] ?? "";
+  const feature = programme.match(/<article class="feature"[\s\S]*?<\/article>/)?.[0] ?? "";
+  assert.ok(programme.indexOf('class="feature"') < programme.indexOf('class="films"'), "the feature precedes the smaller row");
+  assert.equal(trailerIdFrom(feature.match(/<a class="feature-film" href="([^"]+)"/)[1]), "gLTgp94h170", "opens in the on-page player");
+  assert.match(feature, /<h4 id="feature-title">The Case of the Stopped Clock &amp; The Case of the Missing Coffee Pot<\/h4><p>Book trailer for Jeffery Sealing<\/p>/);
+  assert.match(feature, /src="\/trailer-thumbnails\/gLTgp94h170\.jpg"/);
+  assert.doesNotMatch(feature, /<iframe|<video|autoplay|★/);
+  // Exact words from his December 3, 2026 email; use confirmed by JC on December 26, 2026.
+  const quote = "“Thank you for all of the hard work you have done … someone watched the trailer on YouTube … and decided that The Case of the Missing Coffee Pot would be featured in their Canadian bookstore.”";
+  assert.equal(feature.split(quote).length, 2);
+  assert.equal(homepage.split("Canadian bookstore").length, 2, "shown once");
+  assert.match(feature.replace(/<\/?strong>/g, ""), /<figcaption>Jeffery Sealing, author of the Daniel Marcos legal mysteries<\/figcaption>/);
+});
+
+test("trailer portfolios lead with Jeffery, state their real count, and his links use his own domain", async () => {
+  for (const page of ["our-work.html", "our-work/book-trailers.html"]) {
+    const html = await read(page);
+    const ids = [...html.matchAll(/<a class="as-video-thumb" href="([^"]+)"/g)].map((m) => trailerIdFrom(m[1]));
+    assert.equal(ids[0], "gLTgp94h170", page);
+    const counts = [...html.matchAll(/(\d+) published (?:Astra Productions |cinematic |book )*trailers/g)].map((m) => Number(m[1]));
+    assert.ok(counts.length > 0, page);
+    for (const count of counts) assert.equal(count, ids.length, page);
+  }
+  for (const page of PAGES) assert.doesNotMatch(await read(page), /jeffery-sealing-website\.pages\.dev/, page);
+});
+
 test("each author website has its own world, and the background change never moves the scroll", async () => {
   const work = section("work");
   assert.deepEqual([...work.matchAll(/<article class="site [^"]*" data-world="([^"]+)"/g)].map((m) => m[1]), ["paper", "rose", "sun"]);
@@ -75,6 +102,7 @@ test("each author website has its own world, and the background change never mov
   const block = script.slice(script.indexOf("// Author websites: the background"), script.indexOf("// Legacy pages may still render"));
   assert.match(block, /toggle\("is-live", !reduceMotion\.matches\)/);
   assert.doesNotMatch(block, /scrollTo|scrollBy|preventDefault|"wheel"|"scroll"/);
+  assert.match(block, /rootMargin: "100000px 0px -45% 0px"/, "scenes skipped by a jump still count, so scrolling back up shows the right world");
 });
 
 test("the free review, Lantern Keeper example, reader journey and spotlight leave the homepage", () => {

@@ -23,13 +23,13 @@ test('restored Hide and Seek trailer is playable', () => {
   assert.equal(trailerIdFrom('https://www.youtube.com/watch?v=luX6gA05Si4'), 'luX6gA05Si4');
 });
 
-test('all ten Our Work trailer thumbnails open the on-page player, including the Queen trailer', async () => {
+test('all eleven Our Work trailer thumbnails open the on-page player, including the Queen trailer', async () => {
   for (const path of ['../our-work.html', '../our-work/book-trailers.html']) {
     const html = await readFile(new URL(path, import.meta.url), 'utf8');
     const cards = [...html.matchAll(/<article class="as-project-card">([\s\S]*?)<\/article>/g)]
       .map((match) => match[1])
       .filter((card) => card.includes('youtube.com/watch?v='));
-    assert.equal(cards.length, 10, path + ': expected ten trailer cards');
+    assert.equal(cards.length, 11, path + ': expected eleven trailer cards');
     for (const card of cards) {
       const thumbnail = card.match(/<a class="as-video-thumb" href="(https:\/\/www\.youtube\.com\/watch\?v=([\w-]+))"[^>]*aria-label="Play [^"]+"><figure class="as-card-media">([\s\S]*?)<\/figure><\/a>/);
       assert.ok(thumbnail, path + ': every trailer thumbnail should be a labeled video link');
