@@ -15,7 +15,10 @@ if (menu) {
   menu.addEventListener("click", event => {
     if (event.target.closest("a")) menu.open = false;
   });
-  window.addEventListener("pageshow", () => { menu.open = false; });
+  // The initial pageshow can arrive after a visitor has already opened the menu.
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) menu.open = false;
+  });
 }
 
 // Browser tabbing can leave the focused target behind the sticky masthead.

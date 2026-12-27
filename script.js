@@ -149,13 +149,29 @@ document.addEventListener("DOMContentLoaded", () => {
     const frame = controls?.querySelector("[data-frame]");
     let current = 0;
     let timer = null;
-    const show = (index) => {
+    // Fetch the other stills on demand. Keep the current frame and its play link
+    // together while a slow image decodes, even if the visitor steps twice.
+    let requested = current;
+    const show = async (index) => {
+      const next = (index + shots.length) % shots.length;
+      requested = next;
+      const shot = shots[next];
+      const template = shot.querySelector("template");
+      if (template) template.replaceWith(template.content);
+      const image = shot.querySelector("img");
+      image.loading = "eager";
+      try {
+        await image.decode();
+      } catch {
+        if (!image.naturalWidth) return;
+      }
+      if (next !== requested) return;
       shots[current].classList.remove("is-on");
-      current = (index + shots.length) % shots.length;
+      shots[current].setAttribute("aria-hidden", "true");
+      current = next;
       if (frame) frame.textContent = String(current + 1).padStart(2, "0");
-      const shot = shots[current];
-      shot.querySelector("img")?.setAttribute("loading", "eager");
       shot.classList.add("is-on");
+      shot.removeAttribute("aria-hidden");
       creditTitle.textContent = shot.dataset.title;
       creditMeta.textContent = shot.dataset.meta;
       creditLink.href = shot.dataset.href;
@@ -171,12 +187,13 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     const play = () => {
       window.clearInterval(timer);
-      timer = window.setInterval(() => show(current + 1), 6500);
+      timer = window.setInterval(() => show(requested + 1), 6500);
       setPaused(false);
     };
     const pause = () => {
       window.clearInterval(timer);
       timer = null;
+      requested = current;
       setPaused(true);
     };
     reelToggle.hidden = false;
@@ -184,8 +201,9 @@ document.addEventListener("DOMContentLoaded", () => {
       controls.hidden = false;
       controls.querySelectorAll("[data-frame-step]").forEach((button) => {
         button.addEventListener("click", () => {
+          const next = requested + Number(button.dataset.frameStep);
           pause();
-          show(current + Number(button.dataset.frameStep));
+          show(next);
         });
       });
     }
@@ -199,10 +217,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (event.detail?.open && timer) {
         window.clearInterval(timer);
         timer = null;
+        requested = current;
         heldByPlayer = true;
       } else if (!event.detail?.open && heldByPlayer) {
         heldByPlayer = false;
-        play();
+        if (reduceMotion.matches) pause();
+        else play();
       }
     });
     reelToggle.addEventListener("click", () => (timer ? pause() : play()));
