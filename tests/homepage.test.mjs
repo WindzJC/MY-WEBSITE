@@ -237,6 +237,9 @@ test("every page shares the primary destinations, footer and chrome styles", asy
 
 test("one self-hosted two-font system with sentence-case headings on every page", async () => {
   const chrome = await read("astra-chrome.css");
+  // Generic responsive image rules must never squeeze the square logo inside its visible crop.
+  assert.match(chrome, /\.site-header \.site-logo img\{[^}]*width:296px;height:296px;max-width:none/);
+  assert.match(chrome, /@media \(max-width:760px\)\{[^@]*\.site-header \.site-logo img\{width:240px;height:240px/);
   for (const file of ["newsreader-latin-500.woff2", "manrope-latin.woff2", "OFL-Newsreader.txt", "OFL-Manrope.txt"]) {
     const asset = await readFile(new URL(`../public/fonts/${file}`, import.meta.url));
     assert.ok(asset.length > 1000, file);
