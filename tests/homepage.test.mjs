@@ -145,7 +145,7 @@ test("how it works has four steps, explains the concept honestly and keeps a not
   const steps = [...process.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
   assert.deepEqual(steps, ["Tell us about your project", "Review your proposal", "Start your project", "We stay with you"]);
   assert.deepEqual([...process.matchAll(/class="step-num" aria-hidden="true">(\d)</g)].map((m) => m[1]), ["1", "2", "3", "4"]);
-  assert.ok(process.includes("<p>We don’t just send you files. For author websites, we set everything up, help you launch, and take care of your domain, hosting and technical maintenance for the first year. When your next book is ready, we can add it for you.</p>"));
+  assert.ok(process.includes("<p>We don’t just send you files. For author websites, we set everything up, help you launch, and take care of your domain, hosting and technical maintenance for the first year. When your next book is ready, we’ll confirm any cost before adding it.</p>"));
   assert.match(process, /one first-draft direction, not a complete website/);
   assert.match(process, /Paid work starts with your approval\./);
   assert.match(process, /href="#start" data-service="guidance" data-inquiry-source="home-guidance"/);
@@ -169,7 +169,7 @@ test("FAQ keeps every material disclosure in seven questions, matching its struc
   assert.deepEqual(schema.mainEntity.map((q) => q.name), questions);
   for (const text of [
     /not a complete free website/, /no payment or obligation to view the draft/, /existing quotes are honored/,
-    /Your website remains yours/, /transfer it to another provider/, /After the first year, Website Care is optional at \$64 USD\/month/,
+    /Your website remains yours/, /transfer it to another provider/, /Essential Hosting at \$249\/year or Website Care at \$64\/month/,
     /no automatic payment collection/, /We refine your website design with you before launch until you’re satisfied, within the agreed scope\. Most projects take about two rounds, but that isn’t a limit\./,
     /30 days of post-launch bug fixes/, /Revision plans for trailers, films and covers are confirmed in your quote/,
     /quoted and approved first/, /no one can honestly guarantee sales or traffic/, /traffic and book sales depend on many factors/,
@@ -269,7 +269,7 @@ test("author benefits are clear across the homepage and service pages", async ()
   const pricing = section("pricing");
   assert.match(pricing, /We handle the design, development and setup so you can focus on writing/);
   assert.match(pricing, /a cinematic trailer you can share on your website and social channels/);
-  assert.match(pricing, /With Astra Website Care, we handle hosting, domain renewals, technical maintenance and agreed routine updates/);
+  assert.match(pricing, /We can add a book to your existing layout, update your biography or photo, change purchase links or post an announcement/);
   assert.match(section("about"), /you stay in control of how your writing is presented/);
   assert.match(await read("author-websites.html"), /One home for your books, biography and buying links/);
   assert.match(await read("book-trailers.html"), /We handle the creative direction, edit, music and sound/);
