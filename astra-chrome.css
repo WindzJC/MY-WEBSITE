@@ -120,17 +120,35 @@ main :is(a,button,summary,input,select,textarea,[tabindex="0"]){scroll-margin-to
 .cs-frame-gallery:focus-visible{outline:3px solid var(--cyan);outline-offset:-3px}
 .as-price-panel .website-quote{display:inline-flex;align-items:center;min-height:48px;margin-top:8px}
 
-/* Annual options sit alongside the one-time website terms on both pricing surfaces. */
-.website-care{margin:2rem 0;padding:1.5rem 0;border-block:1px solid var(--line-strong);scroll-margin-top:6rem}
-.home .website-care{border-color:var(--paper-rule)}
-main .website-care :is(h2,h3){font-family:var(--font-display);font-weight:var(--weight-display);letter-spacing:var(--tracking-display)}
-main .website-care :is(h2,h3){font-size:clamp(1.35rem,2vw,1.75rem);line-height:1.2}
-main .website-care p,main .website-care dd{max-width:72ch;margin:.65rem 0 0;font:400 1.03125rem/1.6 var(--font-body)}
-.website-care :is(p + h3,details + details){margin-top:1.4rem}
-.website-care dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1.2rem 2rem;margin:1.15rem 0;max-width:68rem}
-.website-care dt{font-size:1.125rem;font-weight:700}
-main .website-care dd{margin:.3rem 0 0}
-main .website-care a{display:inline-flex;align-items:center;min-height:44px;margin-top:.35rem;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.22em}
+/* Two alternative renewals. Keep the rates outside the expandable terms. */
+.website-care{--plan-accent:var(--cyan);margin:2rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line-strong);scroll-margin-top:6rem}
+main .website-care #care-heading{font:var(--weight-display) clamp(1.65rem,2.6vw,2.5rem)/1.14 var(--font-display);letter-spacing:var(--tracking-display);text-wrap:balance}
+main .website-care p,main .website-care dd{max-width:78ch;margin:.6rem 0 0;font:400 1.03125rem/1.55 var(--font-body)}
+.website-care dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.3rem clamp(2rem,5vw,5rem);margin:1.6rem 0 1.25rem}
+.website-care dl>div{border-top:1px solid var(--line-strong);padding-top:1.3rem}
+.website-care dt{font:var(--weight-display) clamp(1.5rem,2.2vw,2rem)/1.15 var(--font-display);letter-spacing:var(--tracking-display)}
+.website-care dt span{display:block;margin-top:.55rem;font:650 2rem/1.2 var(--font-body);letter-spacing:-.035em;color:var(--plan-accent)}
+.website-care dt small{font-size:1rem;letter-spacing:0}
+.website-care ul{padding-left:1.2rem;margin:1rem 0}
+.website-care li{margin:.4rem 0}
+.website-care li::marker{color:var(--plan-accent)}
+main .website-care dl+p{border-top:1px solid var(--line-strong);padding-top:1.2rem;max-width:none}
+.website-care details,.website-scope{margin-top:1rem}
+.website-care summary,.website-scope summary{cursor:pointer;font:700 1rem/1.45 var(--font-body);padding:.7rem 0}
+.website-care summary::marker,.website-scope summary::marker{color:var(--plan-accent,var(--cyan))}
+main .website-care a,main .renewal-choice a{display:inline-flex;align-items:center;min-height:44px;color:var(--plan-accent,var(--cyan));font-weight:700;text-decoration:underline;text-underline-offset:.22em}
+#website-pricing .first-year h3{font-size:clamp(1.35rem,2vw,1.75rem);color:var(--cyan);margin-top:1.25rem;text-wrap:balance}
+#website-pricing .first-year p{margin-top:.65rem;color:var(--ivory-2)}
+#website-pricing .renewal-choice{border-top:1px solid var(--line-strong);padding-top:1rem;margin-top:1rem;font-weight:600}
+#website-pricing .renewal-choice a{display:flex;width:fit-content}
+#website-pricing .website-scope{margin:0 0 1.1rem}
+#website-pricing .as-button{margin-right:min(4%,1.25rem);max-width:100%}
+#website-pricing .as-price-panel>span{display:block;line-height:1.5;letter-spacing:.1em;text-wrap:balance}
+@media(max-width:700px){
+  .website-care dl{grid-template-columns:1fr}
+  .website-care dt{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.35rem .8rem}
+  .website-care dt span{margin:0;font-size:1.5rem}
+}
 
 /* Astra Spotlight */
 .spotlight-teaser{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.5vw,32px);align-items:start;margin-top:clamp(44px,7vw,96px);border-top:1px solid var(--line);padding-top:clamp(24px,4vw,52px)}

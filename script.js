@@ -306,6 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
     showFields("#inquiry-website", ["website", "bundle", "care", "guidance"].includes(key));
     showFields("#inquiry-book", !support);
     showFields(":scope > details.contact-optional", !support);
+    document.getElementById("care-summary").hidden = !support;
     document.getElementById("inquiry-terms").hidden = key !== "website" && key !== "bundle";
     book.required = mode === "concept";
     document.getElementById("book-optional").hidden = book.required;
