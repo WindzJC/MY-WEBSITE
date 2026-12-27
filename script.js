@@ -1,4 +1,4 @@
-import { INQUIRY_SOURCES, SERVICES, serviceKey } from "./inquiry-services.js";
+import { INQUIRY_SOURCES, SERVICES, serviceKey, normalizeWebsite } from "./inquiry-services.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const commandbar = document.querySelector(".site-header, .commandbar, .as-site-header");
@@ -70,13 +70,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Smooth scroll for internal anchors + focus management
   document.addEventListener("click", (e) => {
-    const link = e.target.closest('a[href^="#"], a[href^="/#"]');
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest('a[href^="#"], a[href^="/#"], a[data-service]');
     if (!link) return;
 
     // Shared navigation uses /#section; on the homepage treat it as an in-page link.
     const rawHref = link.getAttribute("href");
     if (rawHref.startsWith("/#") && window.location.pathname !== "/") return;
-    const href = rawHref.startsWith("/#") ? rawHref.slice(1) : rawHref;
+    const href = link.dataset.service ? "#start" : rawHref.startsWith("/#") ? rawHref.slice(1) : rawHref;
     if (!href || href === "#" || href.length < 2) return;
 
     const target = document.querySelector(href);
@@ -134,13 +135,6 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     { passive: true }
   );
-
-  // Close the mobile menu once a destination is chosen.
-  document.querySelectorAll(".site-menu").forEach((menu) => {
-    menu.addEventListener("click", (event) => {
-      if (event.target.closest("a")) menu.removeAttribute("open");
-    });
-  });
 
   // Hero screen: slowly changing stills from published trailers, with a pause control.
   const shots = [...document.querySelectorAll(".screen .shot")];
@@ -271,91 +265,143 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================
   const contactForm = document.getElementById("contact-form");
   const statusEl = document.getElementById("contact-status");
-  // One service-first form. Author websites choose between a free homepage concept and a quote;
-  // other services request a quote; "Not sure yet" sends a general inquiry. Selection sends nothing.
-  const inquiryIntro = document.getElementById("inquiry-intro");
-  const inquiryChoice = contactForm?.querySelectorAll('input[name="inquiry_type"]') || [];
+  if (!contactForm) return;
   const service = document.getElementById("service");
-  const choiceSet = document.getElementById("inquiry-choice");
-  const websiteField = document.getElementById("inquiry-website");
-  const bookField = document.getElementById("book_link");
+  const choices = contactForm.querySelectorAll('input[name="inquiry_type"]');
+  const book = document.getElementById("book_link");
+  const address = document.getElementById("author_website");
+  const message = document.getElementById("short_blurb");
+  const submit = contactForm.querySelector('button[type="submit"]');
+  const intro = document.getElementById("inquiry-intro");
+  const generalIntro = intro.textContent;
   const prompts = {
     website: "What should readers be able to find or do on your site?",
     trailer: "What is your book about, and what should viewers feel?",
-    film: "Which parts of your writing journey or body of work would you like to highlight?",
+    film: "Which parts of your writing journey or work would you like to highlight?",
     cover: "What genre, mood or cover format do you have in mind?",
-    bundle: "What should readers discover on your website, and what should the trailer convey?",
-    guidance: "What would you most like to improve about how readers discover your books?",
+    bundle: "What should your website show and your trailer convey?",
+    guidance: "What would you like readers to discover?",
+    care: "Please leave out passwords and payment details.",
   };
   let inquirySource = "";
-  const inquiryIntros = {
-    concept: "Request a complimentary homepage concept inspired by your book’s cover and story. We’ll review your project and confirm whether it’s a fit before creating the concept.",
-    general: "Not sure yet? Tell us about your book and what you’d like readers to feel or find. We’ll suggest where to start. There’s no obligation.",
-  };
-  // The mode follows the chosen service; only author websites offer a choice.
   const currentMode = () => {
-    const key = service?.value;
-    if (!key || key === "guidance") return "general";
-    if (key !== "website") return "quote";
-    return [...inquiryChoice].find((option) => option.checked)?.value === "quote" ? "quote" : "concept";
-  };
-  const setInquiryMode = (mode) => {
-    if (!contactForm) return;
     const key = service.value;
-    const isWebsite = key === "website";
-    choiceSet.hidden = !isWebsite;
-    inquiryChoice.forEach((option) => {
-      option.disabled = !isWebsite;
-      if (isWebsite && (mode === "concept" || mode === "quote")) option.checked = option.value === mode;
-    });
-    const nextMode = currentMode();
-    websiteField.hidden = !["website", "bundle", "guidance"].includes(key);
-    websiteField.querySelector("input").disabled = websiteField.hidden;
-    bookField.required = nextMode === "concept";
-    document.getElementById("book-optional").hidden = bookField.required;
-    document.getElementById("start-title").textContent = nextMode === "concept" ? "Request a homepage concept"
-      : nextMode === "general" ? "Tell us about your book" : SERVICES[key];
-    document.getElementById("inquiry-message-hint").textContent = prompts[key] || prompts.guidance;
-    inquiryIntro.textContent = nextMode === "quote"
-      ? `Tell us what you have in mind for your ${SERVICES[key].toLowerCase()}. We’ll follow up to discuss scope and pricing before any work begins.`
-      : inquiryIntros[nextMode];
-    if (isWebsite && nextMode === "quote") inquiryIntro.textContent += " Prefer to see a direction first? Choose the free homepage concept above.";
-    if (isWebsite || key === "bundle") {
-      inquiryIntro.textContent += " The paid website fee includes standard domain registration, hosting, SSL, DNS management and technical maintenance for the first 12 months, plus 30 days of post-launch bug fixes. We quote first-year content updates separately unless your agreement includes them. From year two, choose Essential Hosting at $249/year or Website Care at $64/month. Both include hosting and standard domain renewal.";
-    }
-    const submit = contactForm.querySelector('button[type="submit"]');
-    if (submit) submit.textContent = nextMode === "concept" ? "Request My Free Homepage Concept"
-      : nextMode === "quote" ? `Request a Quote for ${SERVICES[key]}` : "Send My Message";
+    if (!key || key === "guidance") return "general";
+    if (key === "care") return "support";
+    if (key !== "website") return "quote";
+    return contactForm.elements.inquiry_type.value === "quote" ? "quote" : "concept";
   };
-  inquiryChoice.forEach((option) => option.addEventListener("change", () => {
-    if (option.checked) setInquiryMode(option.value);
-  }));
-  if (contactForm) {
-    service.addEventListener("change", () => setInquiryMode(currentMode()));
-    // Retired "free review" links (intent=review) open an honest general or service inquiry.
-    const selectInquiry = (rawService, intent, source) => {
-      const key = serviceKey(rawService);
-      if (!key && !intent) {
-        // A plain Contact link keeps whatever the visitor has already chosen.
-        if (Object.hasOwn(INQUIRY_SOURCES, source) && !service.value) inquirySource = source;
-        setInquiryMode(currentMode());
-        return;
-      }
-      inquirySource = Object.hasOwn(INQUIRY_SOURCES, source) ? source : "";
-      service.value = key || (intent === "concept" ? "website" : "guidance");
-      setInquiryMode(intent === "quote" ? "quote" : "concept");
-    };
-    document.querySelectorAll('a[href="#start"], a[href="/#start"]').forEach(link => {
-      link.addEventListener("click", event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        selectInquiry(link.dataset.service, link.dataset.inquiryIntent, link.dataset.inquirySource);
-      });
-    });
-    const query = new URLSearchParams(window.location.search);
+
+  function showFields(selector, visible) {
+    const group = contactForm.querySelector(selector);
+    group.hidden = !visible;
+    for (const input of group.querySelectorAll("input")) input.disabled = !visible;
+  }
+
+  function renderInquiry() {
+    const key = service.value;
+    const mode = currentMode();
+    const support = mode === "support";
+    showFields("#inquiry-choice", key === "website");
+    showFields("#inquiry-website", ["website", "bundle", "care", "guidance"].includes(key));
+    showFields("#inquiry-book", !support);
+    showFields(":scope > details.contact-optional", !support);
+    document.getElementById("inquiry-terms").hidden = key !== "website" && key !== "bundle";
+    book.required = mode === "concept";
+    document.getElementById("book-optional").hidden = book.required;
+    message.required = support;
+    document.getElementById("message-note").textContent = support ? "required" : "optional";
+    document.getElementById("inquiry-message-hint").textContent = prompts[key] || "What would you like help with?";
+    document.getElementById("start-title").textContent = {
+      concept: "Request a homepage concept", quote: SERVICES[key],
+      support: "How can we help with your website?", general: "How can we help you?",
+    }[mode];
+    intro.textContent = {
+      concept: "If your project is a fit, we’ll create a free first draft of your homepage inspired by your book. No obligation.",
+      support: "Have a question about hosting, maintenance, renewals or updating your website? Tell us how we can help.",
+      quote: "Share your ideas. We’ll discuss scope and pricing before any work begins.",
+      general: key ? "Tell us what you’re working on. We’ll suggest where to start." : generalIntro,
+    }[mode];
+    submit.textContent = {
+      concept: "Request My Free Homepage Concept", support: "Send My Website Inquiry",
+      quote: "Request a Quote for " + SERVICES[key], general: "Send My Message",
+    }[mode];
+    if (!isSubmitting) {
+      statusEl.classList.remove("error", "ok");
+      statusEl.textContent = "";
+    }
+    validateFields();
+  }
+
+  function validateFields() {
+    address.setCustomValidity(!address.disabled && normalizeWebsite(address.value) === null
+      ? "Enter a website such as yourname.com, or leave this blank." : "");
+    for (const input of [contactForm.elements.user_name, book, message]) {
+      input.setCustomValidity(input.required && input.value && !input.value.trim()
+        ? "Please enter more than spaces." : "");
+    }
+  }
+  contactForm.addEventListener("input", validateFields);
+
+  function selectInquiry(rawService, intent, source) {
+    const key = serviceKey(rawService);
+    inquirySource = Object.hasOwn(INQUIRY_SOURCES, source) ? source : "";
+    // Retired review links map to a real service or guidance without a review promise.
+    service.value = key || (intent === "concept" ? "website" : intent === "support" ? "care" : intent ? "guidance" : "");
+    choices.forEach(option => { option.checked = option.value === (intent === "quote" ? "quote" : "concept"); });
+    renderInquiry();
+  }
+
+  function restoreInquiry() {
+    const query = new URLSearchParams(location.search);
     selectInquiry(query.get("service"), query.get("intent"), query.get("source"));
   }
 
+  function rememberInquiry() {
+    const url = new URL(location.href);
+    for (const key of ["service", "intent", "source"]) url.searchParams.delete(key);
+    if (service.value) {
+      url.searchParams.set("intent", currentMode());
+      url.searchParams.set("service", service.value);
+    }
+    if (inquirySource) url.searchParams.set("source", inquirySource);
+    url.hash = "start";
+    if (location.href !== url.href) history.pushState(null, "", url);
+  }
+
+  const changeRequest = () => {
+    renderInquiry();
+    rememberInquiry();
+  };
+  service.addEventListener("change", changeRequest);
+  choices.forEach(input => input.addEventListener("change", changeRequest));
+  document.querySelectorAll('a[data-service], a[href="#start"], a[href="/#start"]').forEach(link => {
+    link.addEventListener("click", event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.dataset.service) {
+        selectInquiry(link.dataset.service, link.dataset.inquiryIntent, link.dataset.inquirySource);
+      } else if (!service.value) {
+        // A plain Contact link keeps whatever the visitor has already chosen.
+        selectInquiry("", "", link.dataset.inquirySource);
+      }
+      rememberInquiry();
+    });
+  });
+  window.addEventListener("popstate", () => {
+    // Restore after browser-managed form state, including radio buttons.
+    setTimeout(restoreInquiry, 0);
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) {
+      isSubmitting = false;
+      submit.disabled = false;
+      restoreInquiry();
+    }
+  });
+
   const formStartedAt = Date.now();
+  let pendingTicket = "";
+  let pendingPayload = "";
   let pendingRequestId = null;
   let pendingSubmittedAt = null;
   let isSubmitting = false;
@@ -365,90 +411,95 @@ document.addEventListener("DOMContentLoaded", () => {
     return `req_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
   };
 
-  if (contactForm) {
-    contactForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (isSubmitting) return;
+  contactForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
 
-      const submitBtn = contactForm.querySelector('button[type="submit"]');
-      const hp = contactForm.querySelector('input[name="bot_field"]');
-      if (hp && hp.value.trim() !== "") return;
+    const hp = contactForm.querySelector('input[name="bot_field"]');
+    if (hp && hp.value.trim() !== "") return;
 
-      isSubmitting = true;
-      pendingRequestId ||= createRequestId();
-      pendingSubmittedAt ||= new Date().toISOString();
+    isSubmitting = true;
 
-      if (statusEl) {
-        statusEl.textContent = "Sending...";
-        statusEl.classList.remove("ok", "error");
-      }
-      if (submitBtn) submitBtn.disabled = true;
+    if (statusEl) {
+      statusEl.textContent = "Sending...";
+      statusEl.classList.remove("ok", "error");
+    }
+    submit.disabled = true;
 
-      const formData = new FormData(contactForm);
-      const payload = Object.fromEntries(formData.entries());
-      payload.inquiry_type = currentMode();
-      payload.inquiry_version = "2";
-      if (inquirySource) payload.inquiry_source = inquirySource;
-      payload.request_id = pendingRequestId;
-      payload.form_elapsed_ms = String(Date.now() - formStartedAt);
-      payload.submitted_at = pendingSubmittedAt;
+    const formData = new FormData(contactForm);
+    const payload = Object.fromEntries(formData.entries());
+    payload.inquiry_type = currentMode();
+    payload.inquiry_version = "3";
+    if (inquirySource) payload.inquiry_source = inquirySource;
+    if (payload.author_website) payload.author_website = normalizeWebsite(payload.author_website);
+    // A retry reuses the original identity. Edited inquiries get a fresh one.
+    const snapshot = JSON.stringify(payload);
+    if (snapshot !== pendingPayload) {
+      pendingTicket = "";
+      pendingPayload = snapshot;
+      pendingRequestId = createRequestId();
+      pendingSubmittedAt = new Date().toISOString();
+    }
+    payload.request_id = pendingRequestId;
+    payload.form_elapsed_ms = String(Date.now() - formStartedAt);
+    payload.submitted_at = pendingSubmittedAt;
 
-      let wasSuccessful = false;
-      try {
+    let wasSuccessful = false;
+    try {
+      // The first request only validates and reserves a retry identity. It sends no email.
+      const send = async headers => {
         const response = await fetch("/api/inquiry", {
           method: "POST",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-          },
+          headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
           body: JSON.stringify(payload),
         });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok && (headers["X-Astra-Prepare"] ? result.ticket : result.ok)) return result;
+        // A distinct, rejected inquiry can try the next window. Keep ambiguous retries pinned.
+        if (response.status === 429 && result.differentRequest) pendingTicket = "";
+        const submissionError = new Error(result.error || "Submission failed");
+        submissionError.code = result.code || "";
+        submissionError.validationMessage = response.status === 400 ? result.error : "";
+        throw submissionError;
+      };
+      if (!pendingTicket) pendingTicket = (await send({ "X-Astra-Prepare": "1" })).ticket;
+      const result = await send({ "X-Astra-Ticket": pendingTicket });
 
-        let result = {};
-        try {
-          result = await response.json();
-        } catch {
-          result = {};
-        }
-
-        if (!response.ok || !result.ok) {
-          const submissionError = new Error(result.error || "Submission failed");
-          submissionError.code = result.code || "";
-          submissionError.validationMessage = response.status === 400 ? result.error : "";
-          throw submissionError;
-        }
-
-        wasSuccessful = true;
-        pendingRequestId = null;
-        pendingSubmittedAt = null;
-        if (statusEl) {
-          statusEl.textContent = result.confirmationSent === false
-            ? "Thanks! Astra received your request successfully."
-            : "Thanks! Your request is in. Check your email for confirmation.";
-          statusEl.classList.add("ok");
-          statusEl.focus({ preventScroll: true });
-        }
-        contactForm.reset();
-        setInquiryMode(currentMode());
-        window.setTimeout(() => {
-          window.location.assign("/thank-you");
-        }, 1200);
-      } catch (error) {
-        console.error("Inquiry submission failed", error);
-        if (statusEl) {
-          statusEl.textContent = error?.code === "rate_limited"
-            ? "Please wait a few minutes before sending another request."
-            : error.validationMessage || "Something went wrong. Please try again or email jc@astraproductions.co.";
-          statusEl.classList.add("error");
-          statusEl.focus({ preventScroll: true });
-        }
-      } finally {
-        isSubmitting = wasSuccessful;
-        if (submitBtn && !wasSuccessful) submitBtn.disabled = false;
+      wasSuccessful = true;
+      pendingTicket = "";
+      pendingPayload = "";
+      pendingRequestId = null;
+      pendingSubmittedAt = null;
+      if (statusEl) {
+        statusEl.textContent = result.confirmationSent === false
+          ? "Thanks! Astra received your request successfully."
+          : "Thanks! Your request is in. Check your email for confirmation.";
+        statusEl.classList.add("ok");
+        statusEl.focus({ preventScroll: true });
+        statusEl.scrollIntoView({ block: "nearest" });
       }
-    });
-    // Enable only after the submit handler is attached; avoid native GET data leaks.
-    contactForm.querySelector('button[type="submit"]').disabled = false;
-  }
+      const receipt = payload.inquiry_type === "support" ? "support" : payload.inquiry_type === "concept" ? "concept" : payload.service;
+      contactForm.reset();
+      window.setTimeout(() => {
+        window.location.assign("/thank-you?request=" + encodeURIComponent(receipt));
+      }, 1200);
+    } catch (error) {
+      if (statusEl) {
+        statusEl.textContent = error?.code === "rate_limited"
+          ? "Please wait a few minutes before sending another request."
+          : error.validationMessage || "Something went wrong. Please try again or email jc@astraproductions.co.";
+        statusEl.classList.add("error");
+        statusEl.focus({ preventScroll: true });
+        statusEl.scrollIntoView({ block: "nearest" });
+      }
+    } finally {
+      isSubmitting = wasSuccessful;
+      if (!wasSuccessful) submit.disabled = false;
+    }
+  });
+  restoreInquiry();
+  contactForm.hidden = false;
+  // Enable only after the submit handler is attached; avoid native GET data leaks.
+  submit.disabled = false;
 
 });

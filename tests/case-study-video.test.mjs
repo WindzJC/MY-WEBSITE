@@ -18,7 +18,9 @@ function setup(videoId) {
     scrollIntoView: options => { assert.equal(options.behavior, 'instant'); },
   };
   const document = {
-    querySelector: selector => selector === '[data-video-id]' ? player : {
+    querySelector: selector => selector === '[data-video-id]' ? player : selector === '.cs-video-fallback' ? {
+      addEventListener: (type, callback) => { handlers[type] = callback; },
+    } : {
       addEventListener: (_, callback) => { handlers.hero = callback; },
     },
     createElement: tag => {
@@ -44,6 +46,8 @@ for (const id of ['fNwTSZKmpis', 'luX6gA05Si4']) {
     assert.match(state.frame().title, /YouTube video player/);
     state.handlers.poster();
     assert.equal(state.count(), 1);
+    state.handlers.click();
+    assert.equal(state.frame().src, undefined, "external playback restores the poster");
   });
 }
 

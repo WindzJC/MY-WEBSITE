@@ -1,4 +1,4 @@
-import { INQUIRY_SOURCES, SERVICES, serviceKey } from "../../inquiry-services.js";
+import { INQUIRY_SOURCES, SERVICES, serviceKey, normalizeWebsite } from "../../inquiry-services.js";
 
 const RESEND_API_URL = "https://api.resend.com/emails";
 const INTERNAL_FROM = "Astra Website <website@send.astraproductions.co>";
@@ -35,6 +35,7 @@ const json = (body, status = 200, extraHeaders = {}) =>
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
+      "X-Astra-Inquiry": "support-v1",
       ...extraHeaders,
     },
   });
@@ -49,16 +50,6 @@ const escapeHtml = (value) =>
 
 const emailLooksValid = (value) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
-const websiteLooksValid = (value) => {
-  if (!value) return true;
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
 
 const safeSubjectName = (value) => value.replace(/[\r\n]+/g, " ").trim();
 
@@ -121,9 +112,8 @@ async function sendEmail(apiKey, payload, idempotencyKey) {
   return result;
 }
 
-async function buildRateLimitKey(request, email) {
+async function buildRateLimitKey(request, email, bucket) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const bucket = Math.floor(Date.now() / RATE_WINDOW_MS);
   // Keyed by network AND sender, so two authors on the same Wi-Fi are not blocked by each other.
   const material = new TextEncoder().encode(`${ip}|${String(email || "").trim().toLowerCase()}|${bucket}`);
   const digest = await crypto.subtle.digest("SHA-256", material);
@@ -133,7 +123,23 @@ async function buildRateLimitKey(request, email) {
   return `inquiry-window/${hash.slice(0, 40)}`;
 }
 
+// Bind a delivery to its original server-side rate window BEFORE the first send.
+// A lost response can then be retried even on another edge without choosing a new key.
+// No author details are stored, and neither client timestamps nor IDs set the rate limit.
+async function deliveryProof(secret, rateKey, issued, data, meta) {
+  const bytes = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", bytes.encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const material = JSON.stringify(["astra-inquiry-v1", issued, rateKey, inquiryRows(data, meta)]);
+  const mac = await crypto.subtle.sign("HMAC", key, bytes.encode(material));
+  return btoa(String.fromCharCode(...new Uint8Array(mac)));
+}
+
 const REQUEST_TYPES = {
+  support: {
+    label: "Website support inquiry",
+    confirmation: "We received your Hosting & Website Care question. We’ll follow up by email. This message does not order, subscribe to or renew any service.",
+  },
   review: {
     label: "Free 3-point review",
     confirmation: "Thanks for requesting a free three-point review. We received your information and will review the book, its online presence and the next steps interested readers can take.",
@@ -185,7 +191,7 @@ function buildInternalHtml(data, meta) {
     )
     .join("");
 
-  return `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#111827;line-height:1.5"><h2>New Astra project inquiry</h2><table style="border-collapse:collapse;width:100%;max-width:760px">${rows}</table></body></html>`;
+  return `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#111827;line-height:1.5"><h2>New Astra inquiry</h2><table style="border-collapse:collapse;width:100%;max-width:760px">${rows}</table></body></html>`;
 }
 
 function buildConfirmationText(data) {
@@ -267,7 +273,7 @@ export async function onRequest(context) {
   data.inquiry_type ||= "review";
 
   const selectedService = serviceKey(data.service);
-  const currentForm = data.inquiry_version === "2";
+  const currentForm = data.inquiry_version === "2" || data.inquiry_version === "3";
   if (!data.user_name || !data.user_email || !data.service) {
     return json({ ok: false, error: "Please enter your name and email and choose a service." }, 400);
   }
@@ -277,7 +283,13 @@ export async function onRequest(context) {
   if (currentForm && data.inquiry_type === "concept" && selectedService !== "website") {
     return json({ ok: false, error: "The complimentary homepage concept is available for Author Website inquiries." }, 400);
   }
-  if ((!currentForm || data.inquiry_type === "concept") && !data.book_link) {
+  if ((selectedService === "care") !== (data.inquiry_type === "support")) {
+    return json({ ok: false, error: "Choose Hosting & Website Care for a website support inquiry." }, 400);
+  }
+  if (selectedService === "care") {
+    if (!data.message) return json({ ok: false, error: "Please tell us how we can help with your website." }, 400);
+    for (const field of ["book_link", "genre", "company", "extra_notes", "deadline"]) data[field] = "";
+  } else if ((!currentForm || data.inquiry_type === "concept") && !data.book_link) {
     return json({ ok: false, error: "Please share a book title or link." }, 400);
   }
   data.service = SERVICES[selectedService] || data.service;
@@ -287,7 +299,8 @@ export async function onRequest(context) {
     return json({ ok: false, error: "Please enter a valid email address." }, 400);
   }
 
-  if (!websiteLooksValid(data.author_website)) {
+  data.author_website = normalizeWebsite(data.author_website);
+  if (data.author_website === null) {
     return json({ ok: false, error: "Please enter a valid website URL." }, 400);
   }
 
@@ -308,7 +321,23 @@ export async function onRequest(context) {
     requestId,
     submittedAt: new Date(submittedAtMs).toISOString(),
   };
-  const rateLimitKey = await buildRateLimitKey(request, data.user_email);
+  const now = Date.now();
+  let rateLimitKey = await buildRateLimitKey(request, data.user_email, Math.floor(now / RATE_WINDOW_MS));
+  if (data.inquiry_version === "3") {
+    if (requestId !== data.request_id) return json({ ok: false, error: "Invalid request ID." }, 400);
+    if (request.headers.get("X-Astra-Prepare") === "1") {
+      const proof = await deliveryProof(env.RESEND_API_KEY, rateLimitKey, now, data, meta);
+      return json({ ticket: [now, rateLimitKey, proof].join(".") });
+    }
+    const [stamp, originalKey, proof] = (request.headers.get("X-Astra-Ticket") || "").split(".");
+    const issued = Number(stamp);
+    if (!Number.isSafeInteger(issued) || issued > now || now - issued > MAX_FORM_AGE_MS ||
+        !/^inquiry-window\/[a-f0-9]{40}$/.test(originalKey) ||
+        proof !== await deliveryProof(env.RESEND_API_KEY, originalKey, issued, data, meta)) {
+      return json({ ok: false, error: "Please reload the page and try again." }, 400);
+    }
+    rateLimitKey = originalKey;
+  }
 
   try {
     await sendEmail(
@@ -332,6 +361,7 @@ export async function onRequest(context) {
         {
           ok: false,
           code: "rate_limited",
+          differentRequest: error.code === "invalid_idempotent_request",
           error: "Please wait a few minutes before sending another request.",
         },
         429,
@@ -349,7 +379,7 @@ export async function onRequest(context) {
         from: CONFIRMATION_FROM,
         to: [data.user_email],
         reply_to: INTERNAL_RECIPIENT,
-        subject: "We received your Astra inquiry",
+        subject: data.inquiry_type === "support" ? "We received your Hosting & Website Care inquiry" : "We received your Astra inquiry",
         text: buildConfirmationText(data),
         html: buildConfirmationHtml(data),
       },

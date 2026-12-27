@@ -4,6 +4,7 @@ export const SERVICES = {
   film: "Cinematic Author Film",
   cover: "Original Illustrated Book Cover",
   bundle: "Author Website + Book Trailer",
+  care: "Hosting & Website Care",
   guidance: "Not sure yet — I’d like your guidance",
 };
 
@@ -27,6 +28,22 @@ export function serviceKey(value) {
   return Object.hasOwn(SERVICES, value) ? value : legacyServices.get(value?.toLowerCase()) || "";
 }
 
+// Accept a public domain with or without a scheme. Never turn an email or a non-web URL into a link.
+export function normalizeWebsite(value) {
+  const raw = value.trim();
+  if (!raw) return "";
+  if (/\s|\\/.test(raw) || (/^[a-z][a-z\d+.-]*:/i.test(raw) && !/^https?:\/\//i.test(raw))) return null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
+    const labels = url.hostname.split(".");
+    if (url.username || url.password || labels.length < 2 ||
+        labels.some(part => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(part))) return null;
+    return url.href.length <= 500 ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 // These labels describe website entry points, never marketing attribution.
 export const INQUIRY_SOURCES = {
   "home-contact": "Homepage · Contact",
@@ -39,6 +56,8 @@ export const INQUIRY_SOURCES = {
   "pricing-film": "Homepage pricing · Cinematic Author Film",
   "pricing-cover": "Homepage pricing · Illustrated Book Cover",
   "pricing-bundle": "Homepage pricing · Website + Trailer",
+  "website-care": "Author Websites page · Hosting & Website Care",
+  "website-quote": "Author Websites page · Website quote",
   "website-concept": "Author Websites page · Homepage concept",
   "trailer-review": "Book Trailers page · Free review",
   "trailer-quote": "Book Trailers page · Project quote",

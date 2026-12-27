@@ -29,7 +29,72 @@ test('inquiry contract with network fully mocked', async t => {
       ...(method === 'GET' ? {} : { body: raw ?? JSON.stringify(body) }) });
     return onRequest({ request, env });
   }
+  const care = { ...fixture(), user_name: "Sample Author", service: "care", inquiry_type: "support",
+    inquiry_source: "website-care", inquiry_version: "3", author_website: "author.example.test",
+    book_link: "", message: "How do I update my website?" };
+  async function prepare(body) {
+    const response = await submit({ body, headers: { 'X-Astra-Prepare': '1' } });
+    assert.equal(response.status, 200);
+    return (await response.json()).ticket;
+  }
+  const deliver = (body, ticket) => submit({ body, headers: { 'X-Astra-Ticket': ticket } });
+
+  await t.test('support asks for a message, never creates an order or sends creative fields', async () => {
+    calls = [];
+    const body = { ...care, book_link: "irrelevant", genre: "irrelevant", deadline: "irrelevant" };
+    const ticket = await prepare(body);
+    assert.equal(calls.length, 0);
+    assert.equal((await deliver(body, ticket)).status, 200);
+    const [notification, confirmation] = calls.map(c => c.payload);
+    assert.equal(notification.subject, 'New Astra inquiry — Hosting & Website Care — Sample Author');
+    assert.match(notification.text, /Website support inquiry/);
+    assert.ok(notification.text.includes('https://author.example.test/'));
+    assert.ok(notification.text.includes(care.message));
+    assert.ok(notification.text.includes('Author Websites page · Hosting & Website Care'));
+    assert.doesNotMatch(notification.text + notification.html, /irrelevant|Book title|Genre|Timeline/);
+    assert.match(confirmation.subject, /Hosting & Website Care/);
+    for (const text of [confirmation.text, confirmation.html]) {
+      assert.match(text, /does not order, subscribe to or renew/);
+      assert.doesNotMatch(text, /free three-point|project quote|Book \/ project/);
+    }
+  });
+
+  await t.test('both provider identities survive a lost response over a rate boundary', async () => {
+    calls = [];
+    let now = Date.UTC(2026, 11, 28, 3, 4, 59);
+    const clock = t.mock.method(Date, 'now', () => now);
+    const ticket = await prepare(care);
+    assert.equal((await deliver(care, ticket)).status, 200);
+    now += 2000;
+    assert.equal((await deliver({ ...care, form_elapsed_ms: '4000' }, ticket)).status, 200);
+    assert.equal(calls.length, 4);
+    assert.deepEqual(calls.slice(0, 2), calls.slice(2));
+    for (const override of [{ message: 'changed' }, { request_id: 'another-request' }, { user_email: 'another@example.test' }]) {
+      assert.equal((await deliver({ ...care, ...override }, ticket)).status, 400);
+    }
+    assert.equal((await deliver(care, ticket + 'x')).status, 400);
+    now += 7200000;
+    assert.equal((await deliver(care, ticket)).status, 400);
+    assert.equal(calls.length, 4);
+    clock.mock.restore();
+  });
+
+  await t.test('edited requests keep the rate guard but use their own confirmation identity', async () => {
+    calls = [];
+    for (const body of [care, { ...care, message: 'Another message', request_id: 'second-request' }]) {
+      assert.equal((await deliver(body, await prepare(body))).status, 200);
+    }
+    assert.equal(calls[0].headers['Idempotency-Key'], calls[2].headers['Idempotency-Key']);
+    assert.notEqual(calls[1].headers['Idempotency-Key'], calls[3].headers['Idempotency-Key']);
+  });
   const cases = [
+    ...[{ message: '   ' }, { inquiry_type: 'quote' }, { service: 'cover' },
+      { author_website: 'https://oneword' }, { author_website: 'somebody@example.test' },
+      { author_website: 'https://user:pass@example.test' }, { author_website: 'bad address' }]
+      .map(change => ['support rejects ' + Object.keys(change)[0], {
+        body: { ...care, ...change }, headers: { 'X-Astra-Prepare': '1' },
+      }, 400]),
+    ['missing delivery ticket', { body: care }, 400],
     ['GET', { method: 'GET' }, 405], ['cross origin', { headers: { Origin: 'https://other.example.test' } }, 403],
     ['missing origin', { headers: { Origin: '' } }, 403], ['cross site', { headers: { 'Sec-Fetch-Site': 'cross-site' } }, 403],
     ['missing key', { env: {} }, 503],

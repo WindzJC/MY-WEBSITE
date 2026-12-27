@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { trailerIdFrom } from "../trailer-lightbox.js";
 
+import { serviceKey } from '../inquiry-services.js';
 const page = await readFile(new URL("../book-trailers.html", import.meta.url), "utf8");
 const section = page.match(/<section class="as-section as-difference"[\s\S]*?<\/section>/)?.[0] ?? "";
 
@@ -25,6 +26,8 @@ test("published trailers use existing click-to-play player and proof destination
   assert.equal((section.match(/class="as-button primary"/g) ?? []).length, 1);
   assert.match(page, /<section class="as-section as-pricing-section" id="trailer-pricing"/);
   assert.match(page, /<strong><span class="promo-only">\$849 <del class="was"><span class="sr-only">Regular price <\/span>\$999<\/del><\/span><span class="regular-only">\$999<\/span> <small>USD<\/small><\/strong>/);
-  assert.match(page, /href="\/\?intent=quote&amp;service=Book%20promotion%20%2F%20trailer&amp;source=trailer-quote#start"/);
+  assert.match(page, /href="\/\?intent=quote&amp;service=trailer&amp;source=trailer-quote#start"/);
+  assert.equal(serviceKey(decodeURIComponent("Book%20promotion%20%2F%20trailer")), "trailer");
+  assert.equal((page.match(/source=trailer-quote#start/g) ?? []).length, 3);
   assert.match(page, /src="\/trailer-lightbox.js"/);
 });

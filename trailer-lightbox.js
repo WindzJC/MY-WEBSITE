@@ -1,10 +1,20 @@
 // Plays Astra trailers in an on-page player instead of sending visitors to YouTube.
 // Without JavaScript, or with a modifier key held, links still open YouTube normally.
 // No YouTube request is made until a visitor chooses to play a trailer.
-export const ASTRA_TRAILERS = new Set(['gLTgp94h170', 'luX6gA05Si4',
-  'fNwTSZKmpis', '96weNjdV0A4', 'YJNUH5L8cFc', '7IXqTkSNAvM', '3HxP2U8cevY',
-  'KiO5WABFP6c', 'ipDFxcGCqcY', 'o0Vr7hwgJsc', 'F4SyiYhcBBQ',
-]);
+const filmTitles = {
+  "gLTgp94h170": "The Case of the Stopped Clock & The Case of the Missing Coffee Pot",
+  "fNwTSZKmpis": "The Queen of Intelligence",
+  "luX6gA05Si4": "Hide and Seek",
+  "7IXqTkSNAvM": "A Life Lived Well",
+  "3HxP2U8cevY": "Revive the American Dream",
+  "96weNjdV0A4": "The Girl with the Black Hair",
+  "YJNUH5L8cFc": "The Kovalenko Secret",
+  "KiO5WABFP6c": "Black Ink",
+  "ipDFxcGCqcY": "More Adventures of Morag and Willow",
+  "o0Vr7hwgJsc": "Supplement Your Faith: A Pathway to Integrity",
+  "F4SyiYhcBBQ": "Joshua Quentin Hawk — Two Books"
+};
+export const ASTRA_TRAILERS = new Set(Object.keys(filmTitles));
 
 export function trailerIdFrom(href) {
   try {
@@ -17,12 +27,6 @@ export function trailerIdFrom(href) {
 
 export function embedUrl(id) {
   return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
-}
-
-function titleFor(link) {
-  const label = link.getAttribute('aria-label') || '';
-  const named = link.querySelector('strong, h3')?.textContent || link.closest('article')?.querySelector('h3, h4')?.textContent;
-  return (named || label.replace(/^Watch (the )?/i, '') || 'Astra trailer').trim();
 }
 
 if (typeof document !== 'undefined' && typeof HTMLDialogElement !== 'undefined') {
@@ -50,13 +54,13 @@ if (typeof document !== 'undefined' && typeof HTMLDialogElement !== 'undefined')
   document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest?.('a[href*="youtube.com/watch"]');
-    if (!link) return;
+    if (!link || link.classList.contains('cs-video-fallback')) return;
     const id = trailerIdFrom(link.href);
     if (!id) return;
     event.preventDefault();
     if (!dialog) build();
     opener = link;
-    const title = titleFor(link);
+    const title = filmTitles[id];
     heading.textContent = title;
     const frame = document.createElement('iframe');
     frame.title = `${title} — trailer`;

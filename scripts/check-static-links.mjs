@@ -25,7 +25,7 @@ for (const file of files.filter(p => /\.(html|css|js)$/.test(p))) {
     if (/__(?:CANONICAL_URL|OG_IMAGE_URL)__/.test(source)) errors.push(`${file}: unresolved SEO token`);
     const production = process.env.SITE_INDEXABLE === 'true' || process.env.CF_PAGES_BRANCH === 'main';
     const noindex = /<meta name="robots" content="noindex, follow"/.test(source);
-    const privatePage = /john-oross|thank-you/.test(file);
+    const privatePage = /john-oross|thank-you/.test(file) || file === resolve(root, "404.html");
     if (!production && !noindex) errors.push(`${file}: preview is not noindex`);
     if (production && !privatePage && noindex) errors.push(`${file}: live page is noindex`);
     if (production && privatePage && !noindex) errors.push(`${file}: private page is indexable`);

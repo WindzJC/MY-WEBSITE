@@ -5,6 +5,7 @@
  * and the regular price as a ListPrice.
  *
  * Regular pricing returns automatically:
+ *  - on fresh Pages requests, even without browser scripts (pricing-response.js);
  *  - in the browser, once December 31, 2026 has ended in the visitor's own time zone. This script loads
  *    in <head>, after the structured data, so the switch happens before the page is drawn;
  *  - at build time, for any build made after December 31 has ended everywhere (vite.config.js).
@@ -45,7 +46,12 @@
 
   // Build-time equivalent for an HTML string.
   function endPromotionInHtml(html) {
-    var out = html.replace(/<html([^>]*)>/, function (tag, attrs) {
+    if (/<html[^>]*class="[^"]*promo-ended/.test(html)) return html;
+    // Each nested price span is immediately followed by its regular-price sibling.
+    var regular = html
+      .replace(/<p class="[^"]*\bpromo-only\b[^"]*">[\s\S]*?<\/p>/g, "")
+      .replace(/<span class="promo-only">[\s\S]*?<\/span>(?=\s*<span class="regular-only\b)/g, "");
+    var out = regular.replace(/<html([^>]*)>/, function (tag, attrs) {
       if (/class="/.test(attrs)) return tag.replace(/class="/, 'class="promo-ended ');
       return "<html" + attrs + ' class="promo-ended">';
     });
@@ -75,4 +81,10 @@
     else root.setTimeout(checkExpiry, Math.min(remaining, 2147483647));
   }
   checkExpiry();
+  // Recheck immediately when a frozen or back-forward cached document becomes visible.
+  function resume() {
+    if (!api.isActive()) endPromotion(document);
+  }
+  root.addEventListener?.("pageshow", resume);
+  document.addEventListener?.("visibilitychange", resume);
 })(typeof window !== "undefined" ? window : globalThis);

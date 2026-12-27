@@ -10,9 +10,9 @@ Allow: /
 Sitemap: ${siteUrl}/sitemap.xml
 `;
 
-const now = new Date().toISOString().slice(0, 10);
+// Omit lastmod until actual significant edit dates are maintained per page.
 const urls = SITE_PATHS.map(
-  (path) => `<url><loc>${siteUrl}${path}</loc><lastmod>${now}</lastmod></url>`
+  (path) => `<url><loc>${siteUrl}${path}</loc></url>`
 ).join("");
 
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>

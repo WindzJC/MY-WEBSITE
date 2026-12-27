@@ -92,7 +92,7 @@ test("bundle savings hold at both December and regular prices", () => {
   assert.doesNotMatch(bundleCard, /\$1,299|\$400|<del\b/);
   assert.match(bundleCard, /From year two, choose Essential Hosting at \$249\/year or Website Care at \$64\/month\./);
   assert.match(bundleCard, /Your first 12 months include standard domain registration, hosting, SSL, DNS management and essential technical maintenance/);
-  assert.match(bundleCard, /href="#start" data-service="bundle" data-inquiry-intent="quote"/);
+  assert.match(bundleCard, /href="\/\?intent=quote&amp;service=bundle&amp;source=pricing-bundle#start" data-service="bundle" data-inquiry-intent="quote"/);
   const offer = service.offers.find((o) => o.name === "Website + Trailer Bundle");
   assert.doesNotMatch(offer.description, /(?:99|199|300|400) USD|\$(?:99|199|300|400)\b/);
   for (const name of ["Author Website", "Website + Trailer Bundle"]) {
@@ -118,7 +118,8 @@ test("each service shows its benefit, price, visible limits, deliverables and a 
     assert.match(row, /<p class="service-benefit">[^<]{40,}<\/p>/, id);
     assert.match(row, /<p class="service-terms">[^<]{30,}<\/p>/, id);
     assert.match(row, /<details class="service-details">\s*<summary>What’s included<\/summary>\s*<ul>(<li>[^<]+<\/li>){5,}<\/ul>/, id);
-    assert.ok(row.includes(`href="#start" ${attrs}`), id);
+    const [, service, intent] = attrs.match(/data-service="(\w+)" data-inquiry-intent="(\w+)"/);
+    assert.ok(row.includes(`href="/?intent=${intent}&amp;service=${service}&amp;source=pricing-${service}#start" ${attrs}`), id);
     assert.ok(row.includes(`>${label} <span aria-hidden="true">→</span></a>`), id);
   }
 });
@@ -287,8 +288,9 @@ test("first-year coverage and the two renewal plans stay separate at both develo
     }
   }
   const script = await read("script.js");
-  assert.ok(script.includes(choice));
-  assert.match(script, /30 days of post-launch bug fixes\. We quote first-year content updates separately/);
+  const terms = homepage.match(/<div class="inquiry-terms"[\s\S]+?<\/div>/)[0];
+  assert.ok(terms.includes("From year two, if you stay with Astra, choose one plan — Essential Hosting at $249/year or Website Care at $64/month."));
+  assert.match(terms, /30 days of post-launch bug fixes\. We quote first-year content updates separately/);
   assert.doesNotMatch(script, stale);
   const questions = graphOf(homepage).find(entry => entry["@type"] === "FAQPage").mainEntity;
   const ownership = questions.find(q => q.name.startsWith("Who owns"));
@@ -299,4 +301,49 @@ test("first-year coverage and the two renewal plans stay separate at both develo
   for (const q of [ownership, updates]) {
     assert.ok(homepage.includes("<summary>" + q.name + "</summary><p>" + q.acceptedAnswer.text + "</p>"));
   }
+});
+
+test("fresh Pages responses expire without browser scripts and never reuse stale validators", async t => {
+  const routes = JSON.parse(await read("public/_routes.json"));
+  assert.deepEqual(routes.include, ["/api/*", "/", "/author-websites", "/book-trailers"]);
+  let now;
+  t.mock.method(Date, "now", () => now);
+  for (const [path, page] of [["index", homepage], ["author-websites", authorWebsites], ["book-trailers", bookTrailers]]) {
+    const { onRequestGet } = await import("../functions/" + path + ".js");
+    for (const [zone, instant, ended] of [
+      ["Asia/Manila", "2026-12-31T15:59:59Z", false],
+      ["Asia/Manila", "2026-12-31T16:00:00Z", true],
+      ["America/Los_Angeles", "2027-01-01T07:59:59Z", false],
+      ["America/Los_Angeles", "2027-01-01T08:00:00Z", true],
+      [undefined, "2027-01-02T00:00:00Z", true],
+    ]) {
+      now = Date.parse(instant);
+      const request = new Request("https://preview.example.test/", { headers: { "If-None-Match": "past" } });
+      request.cf = { timezone: zone };
+      const response = await onRequestGet({ request, next: async asset => {
+        assert.equal(asset.headers.has("If-None-Match"), false);
+        return new Response(page, { headers: { "Content-Type": "text/html", ETag: "past" } });
+      } });
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      assert.equal(response.headers.get("etag"), null);
+      const html = await response.text();
+      if (!ended) assert.equal(html, page);
+      else {
+        assert.match(html, /class="promo-ended"/);
+        assert.doesNotMatch(html, /promo-only|December Special|priceValidUntil|\$(649|849|449|1,399|1,498|99)\b/);
+      }
+      if (path === "index") {
+        const offers = serviceOf(html).offers;
+        assert.equal(offers.length, 5);
+        for (const offer of offers) assert.equal(Number(offer.price), (ended ? REGULAR : DECEMBER)[offer.name]);
+      }
+    }
+  }
+});
+
+test("404 is a noindex recovery page and the sitemap makes no build-date claims", async () => {
+  const missing = await read("public/404.html");
+  assert.match(missing, /noindex, follow/);
+  for (const route of ["/", "/our-work"]) assert.ok(missing.includes('href="' + route + '"'));
+  assert.doesNotMatch(await read("public/sitemap.xml"), /lastmod|404|thank-you/);
 });

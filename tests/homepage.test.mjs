@@ -21,7 +21,7 @@ test("the homepage has seven sections, each answering one author question, in or
     "From first idea to launch, and after",
     "A studio built around authors",
     "Questions authors ask",
-    "Tell us about your book",
+    "How can we help you?",
   ]);
   assert.equal((homepage.match(/<h1[ >]/g) ?? []).length, 1);
 });
@@ -36,7 +36,7 @@ test("the hero leads with value and offers one primary action", () => {
   assert.deepEqual([...hero.matchAll(/data-frame-step="([^"]+)" aria-label="[^"]+"/g)].map(m => m[1]), ["-1", "1"]);
   assert.ok(hero.indexOf('class="lede"') < hero.indexOf('class="cta"'), "the benefit sentence precedes the action");
   assert.equal((hero.match(/class="cta"/g) ?? []).length, 1, "one primary call to action");
-  assert.match(hero, /<a class="cta" href="#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept"[^>]*>Request a Free Homepage Concept/);
+  assert.match(hero, /<a class="cta" href="\/\?intent=concept&amp;service=website&amp;source=home-concept#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept"[^>]*>Request a Free Homepage Concept/);
   assert.match(hero, /No charge[.] No obligation[.]/);
   assert.match(hero, /Eligible authors receive a first draft of their homepage design before deciding on a full website/);
   // Stills only from published trailers, with an accessible pause control that starts hidden until JS runs.
@@ -148,7 +148,7 @@ test("how it works has four steps, explains the concept honestly and keeps a not
   assert.ok(process.includes("<p>We don’t just send you files. For author websites, we set everything up, help you launch, and take care of your domain, hosting and technical maintenance for the first year. When your next book is ready, we’ll confirm any cost before adding it.</p>"));
   assert.match(process, /one first-draft direction, not a complete website/);
   assert.match(process, /Paid work starts with your approval\./);
-  assert.match(process, /href="#start" data-service="guidance" data-inquiry-source="home-guidance"/);
+  assert.match(process, /href="\/\?intent=general&amp;service=guidance&amp;source=home-guidance#start" data-service="guidance" data-inquiry-source="home-guidance"/);
 });
 
 test("about names the founder and makes no unverified claims", () => {
@@ -184,8 +184,8 @@ test("the contact form keeps the inquiry contract with a service-first choice", 
     assert.match(form, new RegExp(`name="${name}"`));
   }
   const services = [...form.matchAll(/<option value="([^"]*)">/g)].map((m) => m[1]);
-  assert.deepEqual(services, ["", "website", "trailer", "film", "cover", "bundle", "guidance"]);
-  assert.match(form, /<option value="guidance">Not sure yet — I’d like your guidance<\/option>/);
+  assert.deepEqual(services, ["", "website", "trailer", "film", "cover", "bundle", "care", "guidance"]);
+  assert.match(form, /<option value="guidance">Help me choose<\/option>/);
   const choices = [...form.matchAll(/name="inquiry_type" value="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(choices, ["concept", "quote"]);
   assert.match(form, /<div class="hp" aria-hidden="true">/);
@@ -201,7 +201,7 @@ test("script routes services, retired review links and plain contact links hones
   assert.match(homepageScript, /payload\.inquiry_type = currentMode\(\);/);
   assert.match(homepageScript, /if \(!key \|\| key === "guidance"\) return "general";/);
   assert.match(homepageScript, /if \(key !== "website"\) return "quote";/);
-  assert.match(homepageScript, /service\.value = key \|\| \(intent === "concept" \? "website" : "guidance"\);/);
+  assert.match(homepageScript, /service\.value = key \|\| \(intent === "concept" \? "website" : intent === "support" \? "care" : intent \? "guidance" : ""\);/);
   assert.match(homepageScript, /A plain Contact link keeps whatever the visitor has already chosen/);
   assert.match(homepageScript, /selectInquiry\(link\.dataset\.service, link\.dataset\.inquiryIntent, link\.dataset\.inquirySource\)/);
   assert.match(homepageScript, /if \(reduceMotion\.matches\) pause\(\);/);
@@ -273,4 +273,20 @@ test("author benefits are clear across the homepage and service pages", async ()
   assert.match(section("about"), /you stay in control of how your writing is presented/);
   assert.match(await read("author-websites.html"), /One home for your books, biography and buying links/);
   assert.match(await read("book-trailers.html"), /We handle the creative direction, edit, music and sound/);
+});
+
+test("contact routes are shareable, support is separate, and offline email guidance is outside the form", async () => {
+  const form = section("start");
+  assert.match(form, /<option value="care">Hosting &amp; Website Care<\/option>/);
+  assert.match(form, /<form[^>]+hidden>/);
+  assert.match(form, /<\/form>\s*<p class="contact-direct"[\s\S]*mailto:/);
+  assert.match(homepageScript, /if \(key === "care"\) return "support"/);
+  assert.match(homepageScript, /message.required = support/);
+  for (const route of ["popstate", "pageshow", "history.pushState", "X-Astra-Prepare", "X-Astra-Ticket"]) {
+    assert.ok(homepageScript.includes(route));
+  }
+  const web = await read("author-websites.html");
+  assert.match(web, /href="#website-pricing"/);
+  assert.match(web, /intent=support&amp;service=care&amp;source=website-care#start/);
+  assert.match(web, /intent=quote&amp;service=website&amp;source=website-quote#start/);
 });

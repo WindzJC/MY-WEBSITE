@@ -18,7 +18,14 @@ function playTrailer() {
   frame.focus({ preventScroll: true });
 }
 
-player?.querySelector('button')?.addEventListener('click', playTrailer);
+const poster = player?.querySelector('button');
+poster?.addEventListener('click', playTrailer);
+const external = document.querySelector('.cs-video-fallback');
+function stopInline() {
+  if (poster && player.querySelector('iframe')) player.replaceChildren(poster);
+}
+external?.addEventListener('click', stopInline);
+external?.addEventListener('auxclick', stopInline);
 document.querySelector('[data-play-trailer]')?.addEventListener('click', (event) => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
