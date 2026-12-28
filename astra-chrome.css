@@ -103,7 +103,7 @@ body:has(.astra-player[open]){overflow:hidden}
 .astra-player-meta p{margin:0}
 .astra-player-title{font:600 clamp(20px,1.8vw,26px)/1.2 var(--font-body);letter-spacing:-.025em;color:var(--ivory)}
 .astra-player-cta{font:400 15px/1.5 var(--font-body);color:var(--muted)}
-.astra-player-cta a{color:var(--ivory-2);text-decoration:underline;text-underline-offset:4px}
+.astra-player-cta a{display:inline-flex;align-items:center;min-height:44px;color:var(--cyan);font-weight:650;text-decoration:underline;text-underline-offset:4px}
 .astra-player-cta a:hover{color:#fff}
 @media (max-width:760px){.astra-player{width:100vw}.astra-player-bar,.astra-player-meta{padding:0 16px}}
 @media (max-height:500px){
@@ -113,7 +113,7 @@ body:has(.astra-player[open]){overflow:hidden}
   .astra-player-bar,.astra-player-meta{padding:0 6px}
   .astra-player-title{font-size:16px}
   .astra-player-cta{position:absolute;top:6px;left:12px;font-size:0}
-  .astra-player-cta a{display:inline-flex;align-items:center;font-size:15px;min-height:44px}
+  .astra-player-cta a{font-size:15px}
 }
 main :is(a,button,summary,input,select,textarea,[tabindex="0"]){scroll-margin-top:100px}
 .cs-frame-gallery:focus-visible{outline:3px solid var(--cyan);outline-offset:-3px}

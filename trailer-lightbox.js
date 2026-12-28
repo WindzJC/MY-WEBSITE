@@ -61,9 +61,11 @@ if (typeof document !== 'undefined' && typeof HTMLDialogElement !== 'undefined')
     if (!dialog) build();
     opener = link;
     const title = filmTitles[id];
-    heading.textContent = title;
+    const credit = link.querySelector('.screen-credit')?.textContent;
+    const kind = credit?.startsWith('Book teaser') ? 'teaser' : 'trailer';
+    heading.textContent = credit ? title + ' — ' + credit : title;
     const frame = document.createElement('iframe');
-    frame.title = `${title} — trailer`;
+    frame.title = `${title} — ${kind}`;
     frame.src = embedUrl(id);
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;

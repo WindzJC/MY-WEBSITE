@@ -54,6 +54,7 @@ test('player styles live once in the shared stylesheet that every trailer page l
   assert.match(chrome, /\.astra-player-stage\{position:relative;aspect-ratio:16\/9/);
   assert.match(chrome, /\.astra-player::backdrop\{background:rgba\(5,5,6,\.94\)\}/);
   assert.match(chrome, /\.astra-player-close\{[^}]*min-height:44px/);
+  assert.match(chrome, /\.astra-player-cta a\{display:inline-flex;align-items:center;min-height:44px/, "the quote link stays together as one touch target");
   for (const page of ['index.html', 'our-work.html', 'our-work/book-trailers.html', 'our-work/author-websites.html', 'book-trailers.html', 'author-websites.html', 'discover-books.html', 'projects/queen-of-intelligence.html', 'projects/hide-and-seek.html']) {
     const html = await read('../' + page);
     if (/trailer-lightbox\.js|case-study-video\.js/.test(html)) assert.match(html, /href="\/astra-chrome\.css"/, page);
