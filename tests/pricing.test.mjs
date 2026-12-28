@@ -145,8 +145,8 @@ test("website pricing keeps its material terms visible, not only inside details"
   assert.match(website, /Ownership and handoff follow the agreed terms/);
   assert.match(website, /additional functionality and later updates are quoted first/);
   assert.match(website, /href="\/author-websites"/);
-  assert.match(pricing, /Larger or more complex website projects are quoted according to their requirements\./);
-  assert.match(pricing, /Trailers are editing-led; we don’t offer live-action filming\./);
+  assert.match(pricing, /Larger projects and additional services are quoted separately\./);
+  assert.match(pricing, /We edit licensed or author-approved footage\. No live-action filming\./);
 });
 
 test("service pages show the same December and regular prices with the end date", () => {
@@ -309,7 +309,8 @@ test("first-year coverage and the two renewal plans stay separate at both develo
       }
       for (const term of [
         "What happens after your first year?", "contact you before your first year ends", "choose one plan",
-        "You only pay for one plan", "Website Care includes hosting, standard domain renewal and technical maintenance",
+        ...(page === homepage ? ["choose one plan", "Both plans include hosting, standard domain renewal and technical maintenance"] :
+          ["You only pay for one plan", "Website Care includes hosting, standard domain renewal and technical maintenance"]),
         "no separate annual hosting fee",
       ]) assert.ok(visible.includes(term), term);
       for (const term of [

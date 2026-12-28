@@ -21,7 +21,7 @@ test("the homepage has seven sections, each answering one author question, in or
     "Services &amp; pricing",
     "Meet the authors",
     "How it works",
-    "A studio built around authors",
+    "About Astra",
     "How can we help you?",
   ]);
   assert.equal((homepage.match(/<h1[ >]/g) ?? []).length, 1);
@@ -37,7 +37,7 @@ test("the hero leads with value and offers one primary action", () => {
   assert.equal((hero.match(/class="cta"/g) ?? []).length, 1, "one primary call to action");
   assert.match(hero, /<a class="cta" href="\/\?intent=concept&amp;service=website&amp;source=home-concept#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept"[^>]*>Request a Free Homepage Concept/);
   assert.match(hero, /No charge[.] No obligation[.]/);
-  assert.match(hero, /Eligible authors receive a personalized homepage concept before deciding whether to proceed/);
+  assert.match(hero, /Eligible authors see a personalized homepage draft before deciding/);
   assert.doesNotMatch(hero, /<iframe|autoplay|data-reel-controls|data-frame-step/);
 });
 
@@ -91,14 +91,17 @@ test("Our Work shows commissioned work, labelled concepts and published trailers
   assert.doesNotMatch(work, /tony-abruzzo|One Sky|gilbride|ongkeko/i);
 });
 
-test("phone and tablet showcases use individual details and the work header links directly to trailers", async () => {
+test("the first project is visible and one disclosure holds the additional websites and trailers", async () => {
   const work = section("work");
   for (const author of ["jeffery-sealing", "robert-maiden", "david-graham"]) {
     assert.ok(work.includes(`<source media="(max-width: 980px)" srcset="/case-studies/${author}-detail.webp" /><img src="/case-studies/${author}-author-website.webp"`), author);
     const asset = await readFile(new URL(`../public/case-studies/${author}-detail.webp`, import.meta.url));
     assert.equal(asset.toString("ascii", 8, 12), "WEBP");
   }
-  assert.match(work, /href="#programme-title">Watch trailers /);
+  const extraWork = work.match(/<details class="more-work">([\s\S]*?)<\/details>/)?.[1] ?? "";
+  assert.match(extraWork, /<summary>More websites and trailers<\/summary>/);
+  assert.match(extraWork, /world-rose[\s\S]+graham[\s\S]+id="programme-title"/);
+  assert.match(work.split("<details")[0], /www\.jefferysealing\.com/);
   assert.match(work, /id="programme-title">Cinematic book trailers/);
 });
 
@@ -223,7 +226,8 @@ test("About describes direct collaboration and public pages omit founder attribu
   for (const page of PAGES) assert.doesNotMatch(await read(page), /Windelle|founded by|founder/i, page);
   assert.match(about, /independent creative studio. You work directly with us/);
   assert.match(about, /no one can honestly guarantee sales or traffic/);
-  assert.match(about, /https:\/\/www\.youtube\.com\/@astraproduction/);
+  assert.doesNotMatch(about, /youtube\.com/);
+  assert.match(homepage.split("<footer")[1], /youtube\.com\/@astraproduction/);
   assert.doesNotMatch(about, /testimonial|★|\d+\+ (clients|authors|projects)|award/i);
 });
 
@@ -339,8 +343,8 @@ test("one self-hosted two-font system with sentence-case headings on every page"
 
 test("author benefits are clear across the homepage and service pages", async () => {
   const pricing = section("pricing");
-  assert.match(pricing, /We handle the design, development and setup so you can focus on writing/);
-  assert.match(pricing, /a cinematic trailer you can share on your website and social channels/);
+  assert.match(pricing, /One home for your books, biography and purchase links/);
+  assert.match(pricing, /Share a cinematic trailer on your website and social channels/);
   assert.match(pricing, /We can add a book to your existing layout, update your biography or photo, change purchase links or post an announcement/);
   assert.match(section("about"), /you stay in control of how your writing is presented/);
   assert.match(await read("author-websites.html"), /One home for your books, biography and buying links/);
@@ -361,4 +365,16 @@ test("contact routes are shareable, support is separate, and offline email guida
   assert.match(web, /href="#website-pricing"/);
   assert.match(web, /intent=support&amp;service=care&amp;source=website-care#start/);
   assert.match(web, /intent=quote&amp;service=website&amp;source=website-quote#start/);
+});
+
+test("the short path to pricing keeps examples, process and comparisons available", async () => {
+  const web = await read("author-websites.html");
+  const panels = [...web.matchAll(/<details class="studio-more">([\s\S]*?)<\/details>/g)];
+  assert.equal(panels.length, 3);
+  assert.match(panels[0][1], /as-compare/);
+  assert.match(panels[1][1], /as-website-features/);
+  assert.match(panels[2][1], /as-process-grid/);
+  const visible = web.replace(/<details[\s\S]*?<\/details>/g, "");
+  assert.match(visible, /href="#website-pricing"[\s\S]*?id="proof-title"[\s\S]*?id="website-pricing"[\s\S]*?id="website-care"/);
+  assert.doesNotMatch(section("overview"), /class="work-link"/);
 });
