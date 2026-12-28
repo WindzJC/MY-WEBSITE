@@ -90,7 +90,8 @@ document.addEventListener("DOMContentLoaded", () => {
         ? 0
         : target.getBoundingClientRect().top + window.scrollY - getOffset();
 
-    const instant = href === "#start" || reduceMotion.matches;
+    // Jump straight to the selected concept without scrolling through the other author profiles.
+    const instant = href === "#start" || link.matches(".opening .sample") || reduceMotion.matches;
     window.scrollTo({ top, behavior: instant ? "instant" : "smooth" });
 
     // Focus the section for keyboard/screen reader users (no jump)
@@ -135,108 +136,6 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     { passive: true }
   );
-
-  // Hero screen: slowly changing stills from published trailers, with a pause control.
-  const shots = [...document.querySelectorAll(".screen .shot")];
-  const reelToggle = document.querySelector("[data-reel-toggle]");
-  if (shots.length > 1 && reelToggle) {
-    const creditTitle = document.querySelector("[data-credit-title]");
-    const creditMeta = document.querySelector("[data-credit-meta]");
-    const creditLink = document.querySelector("[data-credit-link]");
-    const label = reelToggle.querySelector(".reel-toggle-label");
-    const icon = reelToggle.querySelector("svg");
-    const controls = document.querySelector("[data-reel-controls]");
-    const frame = controls?.querySelector("[data-frame]");
-    let current = 0;
-    let timer = null;
-    // Fetch the other stills on demand. Keep the current frame and its play link
-    // together while a slow image decodes, even if the visitor steps twice.
-    let requested = current;
-    const show = async (index) => {
-      const next = (index + shots.length) % shots.length;
-      requested = next;
-      const shot = shots[next];
-      const template = shot.querySelector("template");
-      if (template) template.replaceWith(template.content);
-      const image = shot.querySelector("img");
-      image.loading = "eager";
-      try {
-        await image.decode();
-      } catch {
-        if (!image.naturalWidth) return;
-      }
-      if (next !== requested) return;
-      shots[current].classList.remove("is-on");
-      shots[current].setAttribute("aria-hidden", "true");
-      current = next;
-      if (frame) frame.textContent = String(current + 1).padStart(2, "0");
-      shot.classList.add("is-on");
-      shot.removeAttribute("aria-hidden");
-      creditTitle.textContent = shot.dataset.title;
-      creditMeta.textContent = shot.dataset.meta;
-      creditLink.href = shot.dataset.href;
-      creditLink.setAttribute("aria-label", "Watch " + shot.dataset.title);
-    };
-    const setPaused = (paused) => {
-      reelToggle.setAttribute("aria-pressed", String(paused));
-      label.textContent = paused ? "Resume" : "Pause";
-      reelToggle.setAttribute("aria-label", label.textContent + " trailer stills");
-      icon.innerHTML = paused
-        ? '<path d="M2 1l9 5-9 5z"/>'
-        : '<rect x="2" y="1" width="3" height="10"/><rect x="7" y="1" width="3" height="10"/>';
-    };
-    const play = () => {
-      window.clearInterval(timer);
-      timer = window.setInterval(() => show(requested + 1), 6500);
-      setPaused(false);
-    };
-    const pause = () => {
-      window.clearInterval(timer);
-      timer = null;
-      requested = current;
-      setPaused(true);
-    };
-    reelToggle.hidden = false;
-    if (controls) {
-      controls.hidden = false;
-      controls.querySelectorAll("[data-frame-step]").forEach((button) => {
-        button.addEventListener("click", () => {
-          const next = requested + Number(button.dataset.frameStep);
-          pause();
-          show(next);
-        });
-      });
-    }
-    // Keep the chosen film steady while the visitor reaches its play button.
-    creditLink.addEventListener("focus", pause);
-    creditLink.addEventListener("pointerenter", pause);
-    reduceMotion.addEventListener("change", (event) => { if (event.matches) pause(); });
-    // Hold the stills while a trailer plays; resume only if they were running.
-    let heldByPlayer = false;
-    document.addEventListener("astra:player", (event) => {
-      if (event.detail?.open && timer) {
-        window.clearInterval(timer);
-        timer = null;
-        requested = current;
-        heldByPlayer = true;
-      } else if (!event.detail?.open && heldByPlayer) {
-        heldByPlayer = false;
-        if (reduceMotion.matches) pause();
-        else play();
-      }
-    });
-    reelToggle.addEventListener("click", () => (timer ? pause() : play()));
-    if (reduceMotion.matches) pause();
-    else play();
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && timer) {
-        window.clearInterval(timer);
-        timer = "hidden";
-      } else if (!document.hidden && timer === "hidden") {
-        play();
-      }
-    });
-  }
 
   // Author websites: the background becomes each author's world as their scene passes the middle of the window.
   // This only reads position. Without it, or with reduced motion, each scene keeps its own painted background.

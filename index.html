@@ -218,8 +218,6 @@
 
   <link rel="preload" href="/fonts/newsreader-latin-500.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" as="image" href="/cinema/hero/hide-wide.webp" media="(min-width: 761px)" />
-  <link rel="preload" as="image" href="/cinema/hero/hide-4x3.webp" media="(max-width: 760px)" />
   <link rel="stylesheet" href="/astra-chrome.css" />
   <link rel="stylesheet" href="/astra-home.css" />
   <script type="module" src="/site-menu.js"></script>
@@ -238,48 +236,41 @@
 
   <main id="main">
     <!-- 01 — How can Astra help me? -->
-    <section class="hero" id="overview" aria-labelledby="hero-title">
-      <div class="title-card">
-        <p class="eyebrow">Creative studio for authors</p>
-        <h1 id="hero-title">Make readers<br> feel <em>your story.</em></h1>
-        <p class="lede">Custom author websites bring your books together. Cinematic trailers, author films and illustrated covers draw readers in.</p>
-        <div class="hero-actions">
-          <a class="cta" href="/?intent=concept&amp;service=website&amp;source=home-concept#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept" data-analytics-event="hero-concept-cta">Request a Free Homepage Concept <span aria-hidden="true">→</span></a>
-          <a class="work-link" href="#work">See our work <span aria-hidden="true">↓</span></a>
-        </div>
-        <p class="reassure"><strong>No charge. No obligation.</strong> Eligible authors see a first homepage draft before deciding on a full website.</p>
+    <section class="opening" id="overview" aria-labelledby="hero-title">
+      <div class="mast">
+        <p class="overline">Creative studio for authors</p>
+        <h1 id="hero-title">No two stories <span>are alike.</span></h1>
       </div>
-      <figure class="screen" aria-label="Stills from published Astra book trailers">
-        <div class="screen-frame">
-          <div class="shot is-on" data-title="Hide and Seek" data-meta="Published book trailer" data-href="https://www.youtube.com/watch?v=luX6gA05Si4">
-            <picture><source media="(max-width: 760px)" srcset="/cinema/hero/hide-4x3.webp" /><img src="/cinema/hero/hide-wide.webp" alt="A boy looks up through a tall forest canopy in the Hide and Seek trailer" width="1280" height="544" fetchpriority="high" decoding="async" /></picture>
-          </div>
-          <div class="shot" aria-hidden="true" data-title="The Kovalenko Secret" data-meta="Book trailer for Philip L. Rettew" data-href="https://www.youtube.com/watch?v=YJNUH5L8cFc">
-            <template><picture><source media="(max-width: 760px)" srcset="/cinema/hero/kovalenko-4x3.webp" /><img src="/cinema/hero/kovalenko-wide.webp" alt="The Brooklyn Bridge and Manhattan skyline at night in The Kovalenko Secret trailer" width="1280" height="544" loading="lazy" decoding="async" /></picture></template>
-          </div>
-          <div class="shot" aria-hidden="true" data-title="The Girl with the Black Hair" data-meta="Book teaser for Frank Roberts" data-href="https://www.youtube.com/watch?v=96weNjdV0A4">
-            <template><picture><source media="(max-width: 760px)" srcset="/cinema/hero/girl-4x3.webp" /><img src="/cinema/hero/girl-wide.webp" alt="Two hands almost touching, in black and white, from The Girl with the Black Hair teaser" width="1280" height="536" loading="lazy" decoding="async" /></picture></template>
-          </div>
+      <div class="pair">
+        <a href="#maiden" class="sample night">
+          <span class="sample-art">
+            <img width="1400" height="900" src="/case-studies/robert-maiden-author-website.webp" alt="A handwritten title and a single rose on Robert S. Maiden’s homepage." fetchpriority="high">
+            <img class="lettering" width="1400" height="900" src="/case-studies/robert-maiden-author-website.webp" alt="">
+          </span>
+          <span class="sample-caption"><strong>Robert S. Maiden</strong><small>Homepage concept</small><b aria-hidden="true">↘</b></span>
+        </a>
+        <a href="#graham" class="sample day">
+          <span class="sample-art">
+            <img width="1400" height="900" src="/case-studies/david-graham-author-website.webp" alt="Illustrations and the Mr Grumblebum books on David Graham’s homepage." fetchpriority="high">
+            <img class="lettering" width="1400" height="900" src="/case-studies/david-graham-author-website.webp" alt="">
+          </span>
+          <span class="sample-caption"><strong>David Graham</strong><small>Homepage concept</small><b aria-hidden="true">↘</b></span>
+        </a>
+      </div>
+      <div class="intro">
+        <p class="pitch">Your website should feel like <i>you.</i></p>
+        <p class="deck">Bring readers closer with custom author websites, cinematic trailers, author films and illustrated covers.</p>
+        <div class="offer">
+          <a class="cta" href="/?intent=concept&amp;service=website&amp;source=home-concept#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept" data-analytics-event="hero-concept-cta">Request a Free Homepage Concept <span aria-hidden="true">→</span></a>
+          <p class="reassure"><strong>No charge. No obligation.</strong> Eligible authors see a first homepage draft before deciding on a full website.</p>
         </div>
-        <figcaption class="credits">
-          <a class="credit-watch" data-credit-link href="https://www.youtube.com/watch?v=luX6gA05Si4" target="_blank" rel="noopener noreferrer" aria-label="Watch Hide and Seek">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3 17 10 6 17Z"/></svg>
-            <span><span class="credit-kind" data-credit-meta>Published book trailer</span><span class="credits-title" data-credit-title>Hide and Seek</span></span>
-          </a>
-          <div class="reel-controls" data-reel-controls hidden>
-            <span class="frame-count" aria-hidden="true"><b data-frame>01</b> / 03</span>
-            <button type="button" data-frame-step="-1" aria-label="Previous still"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
-            <button class="reel-toggle" type="button" aria-pressed="false" aria-label="Pause trailer stills" data-reel-toggle hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" /><rect x="7" y="1" width="3" height="10" /></svg><span class="reel-toggle-label">Pause</span></button>
-            <button type="button" data-frame-step="1" aria-label="Next still"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
-          </div>
-        </figcaption>
-      </figure>
+      </div>
     </section>
 
     <!-- 02 — Is Astra actually good at what it does? -->
     <section class="work" id="work" aria-labelledby="work-title">
-      <div class="section-head">
-        <div><p class="eyebrow">Our Work</p><h2 id="work-title">Author websites</h2></div>
+      <div class="section-head bridge">
+        <div><p class="overline">Our Work</p><h2 id="work-title">Author websites</h2></div>
         <div class="explore"><a href="#website-pricing">Website pricing <span aria-hidden="true">↓</span></a><a href="#programme-title">Watch trailers <span aria-hidden="true">↓</span></a><a href="/our-work" data-analytics-event="portfolio-open">View full portfolio <span aria-hidden="true">→</span></a></div>
       </div>
 
@@ -291,11 +282,14 @@
               <p class="label">Commissioned author website</p>
               <h3>Jeffery Sealing</h3>
             </div>
-            <p><strong>25 books. Two author names. One clear home.</strong> An open case file leads readers to the Daniel Marcos mysteries and the thrillers Jeffery writes as Girad Clacy.</p>
+            <p><strong>25 books. Two author names. One clear home.</strong> Readers open the first Daniel Marcos case, then follow the series or explore the thrillers Jeffery writes as Girad Clacy.</p>
           </div>
           <div class="case-work">
             <figure class="case-site">
-              <picture><source media="(max-width: 980px)" srcset="/case-studies/jeffery-sealing-detail.webp" /><img src="/case-studies/jeffery-sealing-author-website.webp" alt="Homepage of Jeffery Sealing’s author website, styled as an author case file" width="1400" height="900" loading="lazy" decoding="async" /></picture>
+              <div class="case-folder">
+                <picture><source media="(max-width: 980px)" srcset="/case-studies/jeffery-sealing-detail.webp" /><img src="/case-studies/jeffery-sealing-author-website.webp" alt="Homepage of Jeffery Sealing’s author website, styled as an author case file" width="1400" height="900" loading="lazy" decoding="async" /></picture>
+                <span class="case-book"><img src="/spotlight/phantom.webp" alt="The Case of the Phantom Bullet by Jeffery Sealing" width="250" height="375" loading="lazy" decoding="async" /></span>
+              </div>
               <figcaption><a class="textlink" href="https://www.jefferysealing.com/" target="_blank" rel="noopener noreferrer">Visit the website <span aria-hidden="true">↗</span></a></figcaption>
             </figure>
             <article class="feature" aria-labelledby="feature-title">
@@ -308,24 +302,24 @@
             <figcaption><strong>Jeffery Sealing</strong>, author of the Daniel Marcos legal mysteries</figcaption>
           </figure>
         </article>
-        <article class="site is-concept world-rose" data-world="rose">
+        <article class="site is-concept world-rose" data-world="rose" id="maiden">
           <div class="site-in">
             <figure><picture><source media="(max-width: 980px)" srcset="/case-studies/robert-maiden-detail.webp" /><img src="/case-studies/robert-maiden-author-website.webp" alt="Homepage concept for Robert S. Maiden: a single red rose beside the title All for Her, Them, and Me" width="1400" height="900" loading="lazy" decoding="async" /></picture></figure>
             <div class="site-copy">
               <p class="label is-concept">Homepage concept</p>
               <h3>Robert S. Maiden</h3>
-              <p>A single rose sets the mood for <cite>All for Her, Them, and Me</cite>, a story of love and sacrifice.</p>
+              <p>One red rose and a handwritten title set the mood for <cite>All for Her, Them, and Me</cite>, Robert’s story of love and sacrifice.</p>
               <a class="textlink" href="https://robert-maiden-website.pages.dev/" target="_blank" rel="noopener noreferrer">View the concept <span aria-hidden="true">↗</span></a>
             </div>
           </div>
         </article>
-        <article class="site is-concept world-sun" data-world="sun">
+        <article class="site is-concept world-sun" data-world="sun" id="graham">
           <div class="site-in">
             <figure><picture><source media="(max-width: 980px)" srcset="/case-studies/david-graham-detail.webp" /><img src="/case-studies/david-graham-author-website.webp" alt="Homepage concept for David Graham’s Mr Grumblebum picture books" width="1400" height="900" loading="lazy" decoding="async" /></picture></figure>
             <div class="site-copy">
               <p class="label is-concept">Homepage concept</p>
               <h3>David Graham</h3>
-              <p>Three illustrated covers invite families to choose their next Mr Grumblebum adventure.</p>
+              <p>A lighthouse, a waxworks and a graffiti gang. Children can pick a Mr Grumblebum adventure by its cover.</p>
               <a class="textlink" href="https://david-graham-website.pages.dev/" target="_blank" rel="noopener noreferrer">View the concept <span aria-hidden="true">↗</span></a>
             </div>
           </div>
@@ -334,6 +328,11 @@
 
       <div class="programme" aria-labelledby="programme-title">
         <div class="programme-head"><h3 id="programme-title">Cinematic book trailers</h3><a class="textlink" href="/book-trailers">About our trailers <span aria-hidden="true">→</span></a></div>
+        <a class="featured-teaser" href="https://www.youtube.com/watch?v=96weNjdV0A4" aria-label="Watch The Girl with the Black Hair, book teaser for Frank Roberts" target="_blank" rel="noopener noreferrer">
+          <picture><source media="(max-width:760px)" srcset="/cinema/hero/girl-4x3.webp"><img src="/cinema/hero/girl-wide.webp" loading="lazy" alt=""></picture>
+          <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><path d="M22 17L36 26 22 35Z" fill="currentColor"/></svg>
+          <span><small>Frank Roberts &middot; Book teaser</small>The Girl with the Black Hair</span>
+        </a>
         <ol class="films">
           <li><a class="film" href="https://www.youtube.com/watch?v=luX6gA05Si4" target="_blank" rel="noopener noreferrer" aria-label="Watch Hide and Seek" aria-describedby="film-credit-1">
             <span class="film-still"><img src="/case-studies/stills/hide-forest.jpg" alt="" width="850" height="395" loading="lazy" decoding="async" /><span class="film-play" aria-hidden="true">▶</span></span>

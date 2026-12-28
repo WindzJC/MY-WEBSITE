@@ -30,25 +30,41 @@ test("the homepage has seven sections, each answering one author question, in or
 test("the hero leads with value and offers one primary action", () => {
   const hero = section("overview");
   assert.match(hero, /Creative studio for authors/);
-  assert.match(hero, /Make readers<br> feel <em>your story[.]<\/em>/);
-  assert.match(hero, /Custom author websites bring your books together/);
-  assert.match(hero, /Cinematic trailers, author films and illustrated covers draw readers in/);
-  assert.match(hero, /href="#work">See our work/);
-  assert.deepEqual([...hero.matchAll(/data-frame-step="([^"]+)" aria-label="[^"]+"/g)].map(m => m[1]), ["-1", "1"]);
-  assert.ok(hero.indexOf('class="lede"') < hero.indexOf('class="cta"'), "the benefit sentence precedes the action");
+  assert.match(hero, /No two stories <span>are alike[.]<\/span>/);
+  assert.match(hero, /Bring readers closer with custom author websites, cinematic trailers, author films and illustrated covers/);
+  assert.match(hero, /class="deck"/);
+  assert.ok(hero.indexOf('class="deck"') < hero.indexOf('class="cta"'), "the benefit sentence precedes the action");
   assert.equal((hero.match(/class="cta"/g) ?? []).length, 1, "one primary call to action");
   assert.match(hero, /<a class="cta" href="\/\?intent=concept&amp;service=website&amp;source=home-concept#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept"[^>]*>Request a Free Homepage Concept/);
   assert.match(hero, /No charge[.] No obligation[.]/);
   assert.match(hero, /Eligible authors see a first homepage draft before deciding on a full website/);
-  // Stills only from published trailers, with an accessible pause control that starts hidden until JS runs.
-  for (const [, src] of hero.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.match(src, /^\/cinema\/hero\/(hide|kovalenko|girl)-(wide|4x3)\.webp$/);
-  assert.match(hero, /<button class="reel-toggle" type="button" aria-pressed="false" aria-label="Pause trailer stills" data-reel-toggle hidden>/);
-  assert.match(hero, /<span class="reel-toggle-label">Pause<\/span>/);
-  assert.match(homepageScript, /label\.textContent = paused \? "Resume" : "Pause";\s*reelToggle\.setAttribute\("aria-label", label\.textContent \+ " trailer stills"\);/);
-  assert.equal((hero.match(/<template><picture>/g) ?? []).length, 2, "the two inactive stills wait for playback");
-  const trailerLinks = [...hero.matchAll(/data-href="([^"]+)"/g)].map((m) => trailerIdFrom(m[1]));
-  assert.deepEqual(trailerLinks, ["luX6gA05Si4", "YJNUH5L8cFc", "96weNjdV0A4"]);
-  assert.doesNotMatch(homepage, /astra-cinema-strap|aria-label="What we create"/, "redundant service strip removed");
+  assert.doesNotMatch(hero, /<iframe|autoplay|data-reel-controls|data-frame-step/);
+});
+
+test("each opening concept links to its own portfolio entry and retains its credit", () => {
+  const hero = section("overview");
+  const work = section("work");
+  const links = [...hero.matchAll(/<a href="#([^"]+)" class="sample [^"]+">([\s\S]*?)<\/a>/g)];
+  assert.deepEqual(links.map(m => m[1]), ["maiden", "graham"]);
+  for (const [, id, content] of links) {
+    const name = id === "maiden" ? "Robert S. Maiden" : "David Graham";
+    const entry = work.match(new RegExp('<article [^>]*id="' + id + '"[^>]*>[\\s\\S]*?</article>'))?.[0];
+    assert.ok(entry?.includes("<h3>" + name + "</h3>"));
+    assert.ok(content.includes("<strong>" + name + "</strong><small>Homepage concept</small>"));
+    assert.match(content, /<img [^>]*alt="[^"]+" fetchpriority="high"/);
+    assert.ok(content.includes(id + "-author-website.webp"));
+  }
+  assert.doesNotMatch(homepage, /rel="preload" as="image" href="\/cinema\/hero/);
+});
+
+test("the featured teaser plays from a real YouTube link with a deferred still", () => {
+  const teaser = section("work").match(/<a class="featured-teaser" href="([^"]+)"[\s\S]*?<\/a>/);
+  assert.ok(teaser);
+  assert.equal(trailerIdFrom(teaser[1]), "96weNjdV0A4");
+  assert.match(teaser[0], /The Girl with the Black Hair/);
+  assert.match(teaser[0], /Frank Roberts/);
+  assert.match(teaser[0], /girl-wide.webp" loading="lazy"/);
+  assert.doesNotMatch(teaser[0], /<iframe|autoplay/);
 });
 
 test("Our Work shows commissioned work, labelled concepts and published trailers with one portfolio link", () => {
@@ -255,7 +271,6 @@ test("script routes services, retired review links and plain contact links hones
   assert.match(homepageScript, /service\.value = key \|\| \(intent === "concept" \? "website" : intent === "support" \? "care" : intent \? "guidance" : ""\);/);
   assert.match(homepageScript, /A plain Contact link keeps whatever the visitor has already chosen/);
   assert.match(homepageScript, /selectInquiry\(link\.dataset\.service, link\.dataset\.inquiryIntent, link\.dataset\.inquirySource\)/);
-  assert.match(homepageScript, /if \(reduceMotion\.matches\) pause\(\);/);
 });
 
 test("internal anchor focus persists until the destination loses focus", () => {
