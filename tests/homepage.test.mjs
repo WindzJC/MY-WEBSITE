@@ -14,14 +14,14 @@ const PAGES = ["index.html", "author-websites.html", "book-trailers.html", "our-
 test("the homepage has seven sections, each answering one author question, in order", () => {
   const main = homepage.match(/<main id="main">([\s\S]*?)<\/main>/)[1];
   const ids = [...main.matchAll(/<section class="[^"]+" id="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ["overview", "work", "pricing", "process", "about", "faq", "start"]);
+  assert.deepEqual(ids, ["overview", "work", "pricing", "authors", "process", "about", "start"]);
   const headings = [...main.matchAll(/<h2 id="[^"]+">([^<]+)<\/h2>/g)].map((m) => m[1]);
   assert.deepEqual(headings, [
-    "Author websites",
-    "What each service includes",
-    "From first idea to launch, and after",
+    "Selected work",
+    "Services &amp; pricing",
+    "Meet the authors",
+    "How it works",
     "A studio built around authors",
-    "Questions authors ask",
     "How can we help you?",
   ]);
   assert.equal((homepage.match(/<h1[ >]/g) ?? []).length, 1);
@@ -29,41 +29,42 @@ test("the homepage has seven sections, each answering one author question, in or
 
 test("the hero leads with value and offers one primary action", () => {
   const hero = section("overview");
-  assert.match(hero, /Creative studio for authors/);
-  assert.match(hero, /No two stories <span>are alike[.]<\/span>/);
-  assert.match(hero, /Bring readers closer with custom author websites, cinematic trailers, author films and illustrated covers/);
+  assert.match(hero, /Independent creative studio for authors/);
+  assert.match(hero, /Let readers into <span>your world[.]<\/span>/);
+  assert.match(hero, /custom author websites, cinematic book trailers, author films and illustrated covers/);
   assert.match(hero, /class="deck"/);
   assert.ok(hero.indexOf('class="deck"') < hero.indexOf('class="cta"'), "the benefit sentence precedes the action");
   assert.equal((hero.match(/class="cta"/g) ?? []).length, 1, "one primary call to action");
   assert.match(hero, /<a class="cta" href="\/\?intent=concept&amp;service=website&amp;source=home-concept#start" data-service="website" data-inquiry-intent="concept" data-inquiry-source="home-concept"[^>]*>Request a Free Homepage Concept/);
   assert.match(hero, /No charge[.] No obligation[.]/);
-  assert.match(hero, /Eligible authors see a first homepage draft before deciding on a full website/);
+  assert.match(hero, /Eligible authors receive a personalized homepage concept before deciding whether to proceed/);
   assert.doesNotMatch(hero, /<iframe|autoplay|data-reel-controls|data-frame-step/);
 });
 
-test("each opening concept links to its own portfolio entry and retains its credit", () => {
+test("a single opening still leads into two credited concepts with direct destinations", () => {
   const hero = section("overview");
+  assert.equal(hero.match(/<img /g)?.length, 1);
+  assert.doesNotMatch(hero, /case-studies|maiden|graham/i);
   const work = section("work");
-  const links = [...hero.matchAll(/<a href="#([^"]+)" class="sample [^"]+">([\s\S]*?)<\/a>/g)];
-  assert.deepEqual(links.map(m => m[1]), ["maiden", "graham"]);
-  for (const [, id, content] of links) {
-    const name = id === "maiden" ? "Robert S. Maiden" : "David Graham";
-    const entry = work.match(new RegExp('<article [^>]*id="' + id + '"[^>]*>[\\s\\S]*?</article>'))?.[0];
-    assert.ok(entry?.includes("<h3>" + name + "</h3>"));
-    assert.ok(content.includes("<strong>" + name + "</strong><small>Homepage concept</small>"));
-    assert.match(content, /<img [^>]*alt="[^"]+" fetchpriority="high"/);
-    assert.ok(content.includes(id + "-author-website.webp"));
+  for (const slug of ["robert-maiden", "david-graham"]) {
+    const file = slug + "-author-website.webp";
+    assert.equal(homepage.split(file).length, 2);
+    const entry = work.split("<article ").find(article => article.includes(file))?.split("</article>")[0];
+    assert.ok(entry?.includes('href="https://' + slug + '-website.pages.dev/"'));
+    assert.ok(entry.includes('id="' + slug.split("-")[1] + '"'));
+    assert.match(entry, /<img [^>]+alt="[^"]+"[^>]+loading="lazy"/);
+    assert.match(entry, /Homepage concept<\/p>/);
   }
   assert.doesNotMatch(homepage, /rel="preload" as="image" href="\/cinema\/hero/);
 });
 
-test("the featured teaser plays from a real YouTube link with a deferred still", () => {
-  const teaser = section("work").match(/<a class="featured-teaser" href="([^"]+)"[\s\S]*?<\/a>/);
+test("the featured teaser prioritizes the right still without loading the player", () => {
+  const teaser = section("overview").match(/<a class="featured-teaser" href="([^"]+)"[\s\S]*?<\/a>/);
   assert.ok(teaser);
   assert.equal(trailerIdFrom(teaser[1]), "96weNjdV0A4");
   assert.match(teaser[0], /The Girl with the Black Hair/);
   assert.match(teaser[0], /Frank Roberts/);
-  assert.match(teaser[0], /girl-wide.webp" loading="lazy"/);
+  assert.match(teaser[0], /girl-4x3.webp"[^]*?girl-wide.webp" width="1280" height="536" fetchpriority="high"/);
   assert.doesNotMatch(teaser[0], /<iframe|autoplay/);
 });
 
@@ -129,20 +130,18 @@ test("trailer portfolios lead with Jeffery, state their real count, and his link
   for (const page of PAGES) assert.doesNotMatch(await read(page), /jeffery-sealing-website\.pages\.dev/, page);
 });
 
-test("each author website has its own world, and the background change never moves the scroll", async () => {
+test("author worlds are visible without scripting or scroll-driven transitions", async () => {
   const work = section("work");
   assert.deepEqual([...work.matchAll(/<article class="site [^"]*" data-world="([^"]+)"/g)].map((m) => m[1]), ["paper", "rose", "sun"]);
   const css = await read("astra-home.css");
   for (const world of ["paper", "rose", "sun"]) assert.match(css, new RegExp(`\\.world-${world}[,{]`), `${world} is painted without JavaScript`);
-  const script = await read("script.js");
-  const block = script.slice(script.indexOf("// Author websites: the background"), script.indexOf("// Legacy pages may still render"));
-  assert.match(block, /toggle\("is-live", !reduceMotion\.matches\)/);
-  assert.doesNotMatch(block, /scrollTo|scrollBy|preventDefault|"wheel"|"scroll"/);
-  assert.match(block, /rootMargin: "100000px 0px -45% 0px"/, "scenes skipped by a jump still count, so scrolling back up shows the right world");
+  assert.doesNotMatch(homepageScript, /data-world|is-live|\.worlds\b/);
+  assert.doesNotMatch(css, /scroll-snap-type|position:sticky/);
+  assert.match(css, /prefers-reduced-motion/);
 });
 
 test("the website shortcut and bundle lead directly to costs, before the detailed terms", () => {
-  assert.match(section("work"), /href="#website-pricing">Website pricing/);
+  assert.ok(homepage.includes('class="quick-pricing" href="#pricing">Pricing'));
   const pricing = section("pricing");
   assert.equal(pricing.split('id="website-pricing"').length, 2);
   const bundle = pricing.match(/<article class="bundle"[\s\S]*?<\/article>/)?.[0] ?? "";
@@ -183,7 +182,7 @@ test("initial pageshow respects a menu opened during loading, restored pages clo
   }
 });
 
-test("the free review, Lantern Keeper example, reader journey and spotlight leave the homepage", () => {
+test("the retired review, fictional example and obsolete standalone modules stay removed", () => {
   assert.doesNotMatch(homepage, /free (3-point |three-point )?review|3-point|three-point|Lantern Keeper|made-up novel/i);
   assert.doesNotMatch(homepage, /id="reader-journey"|id="spotlight"|value="review"/);
 });
@@ -198,42 +197,45 @@ test("website education moves to Author Websites and the spotlight to Discover B
   assert.match(books, /always with the author’s approval/);
   assert.match(books, /does not promise reach or sales/);
   assert.match(await read("book-trailers.html"), /href="\/discover-books#author-spotlight"/);
-  assert.match(section("work"), /class="spotlight-teaser"[\s\S]*?href="\/discover-books"/);
+  assert.match(section("authors"), /class="spotlight-teaser"[\s\S]*?href="\/discover-books"/);
   for (const [id, url] of [["jeffery-sealing", "https://www.jefferysealing.com/"], ["frosty-wooldridge", "https://liveaspectacularlife.com/"]]) {
     const feature = books.split(`<section id="${id}"`)[1]?.split("</section>")[0];
     assert.ok(books.includes(`href="#${id}"`), id);
-    assert.ok(section("work").includes(`class="spotlight-teaser-author" href="/discover-books#${id}"`), id);
+    assert.ok(section("authors").includes(`class="spotlight-teaser-author" href="/discover-books#${id}"`), id);
     assert.ok(feature?.includes(`href="${url}"`), id);
   }
 });
 
-test("how it works has four steps, explains the concept honestly and keeps a not-sure route", () => {
+test("three steps distinguish a concept from paid work and keep the guidance route", () => {
   const process = section("process");
   const steps = [...process.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
-  assert.deepEqual(steps, ["Tell us about your project", "Review your proposal", "Start your project", "We stay with you"]);
-  assert.deepEqual([...process.matchAll(/class="step-num" aria-hidden="true">(\d)</g)].map((m) => m[1]), ["1", "2", "3", "4"]);
-  assert.ok(process.includes("<p>We help launch your website and handle the domain, hosting and technical maintenance for the first year. We confirm any cost before adding your next book.</p>"));
-  assert.match(process, /one first-draft direction, not a complete website/);
+  assert.deepEqual(steps, ["Tell us about your book", "Review our proposal", "Approve the scope"]);
+  assert.deepEqual([...process.matchAll(/class="step-num" aria-hidden="true">(\d)</g)].map((m) => m[1]), ["1", "2", "3"]);
+  assert.match(section("pricing"), /technical setup, launch assistance and 30 days/);
+  assert.match(process, /Eligible authors can see a free homepage concept first/);
+  assert.match(section("about"), /one bespoke first-draft homepage direction[^]*?not a complete free website/);
   assert.match(process, /Paid work starts with your approval\./);
   assert.match(process, /href="\/\?intent=general&amp;service=guidance&amp;source=home-guidance#start" data-service="guidance" data-inquiry-source="home-guidance"/);
 });
 
-test("about names the founder and makes no unverified claims", () => {
+test("About describes direct collaboration and public pages omit founder attribution", async () => {
   const about = section("about");
-  assert.match(about, /Astra Productions was founded by Windelle JC, who has spent more than six years creating trailers, websites and launch visuals for authors\./);
-  assert.match(about, /<p class="personal">You work directly with Windelle, from the first idea to launch and beyond\.<\/p>/);
-  assert.match(about, /We don’t promise bestsellers\./);
+  for (const page of PAGES) assert.doesNotMatch(await read(page), /Windelle|founded by|founder/i, page);
+  assert.match(about, /independent creative studio. You work directly with us/);
+  assert.match(about, /no one can honestly guarantee sales or traffic/);
   assert.match(about, /https:\/\/www\.youtube\.com\/@astraproduction/);
   assert.doesNotMatch(about, /testimonial|★|\d+\+ (clients|authors|projects)|award/i);
 });
 
 test("FAQ keeps every material disclosure in seven questions, matching its structured data", () => {
-  const faq = section("faq");
+  const faq = section("about").split('id="faq"')[1];
   const questions = [...faq.matchAll(/<summary>([^<]+)<\/summary>/g)].map((m) => m[1].replaceAll("’", "'"));
   assert.equal(questions.length, 7);
   const schema = [...homepage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     .flatMap((m) => JSON.parse(m[1])["@graph"] ?? []).find((e) => e["@type"] === "FAQPage");
   assert.deepEqual(schema.mainEntity.map((q) => q.name), questions);
+  const answers = [...faq.matchAll(/<\/summary><p>([^<]+)<\/p>/g)].map(m => m[1].replaceAll("’", "'"));
+  assert.deepEqual(schema.mainEntity.map(q => q.acceptedAnswer.text.replaceAll("’", "'")), answers);
   for (const text of [
     /not a complete free website/, /no payment or obligation to view the draft/, /existing quotes are honored/,
     /Your website remains yours/, /transfer it to another provider/, /Essential Hosting at \$249\/year or Website Care at \$64\/month/,
@@ -252,7 +254,7 @@ test("the contact form keeps the inquiry contract with a service-first choice", 
   }
   const services = [...form.matchAll(/<option value="([^"]*)">/g)].map((m) => m[1]);
   assert.deepEqual(services, ["", "website", "trailer", "film", "cover", "bundle", "care", "guidance"]);
-  assert.match(form, /<option value="guidance">Help me choose<\/option>/);
+  assert.match(form, /<option value="guidance">Not sure yet<\/option>/);
   const choices = [...form.matchAll(/name="inquiry_type" value="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(choices, ["concept", "quote"]);
   assert.match(form, /<div class="hp" aria-hidden="true">/);
@@ -311,9 +313,9 @@ test("one self-hosted two-font system with sentence-case headings on every page"
     assert.ok(asset.length > 1000, file);
   }
   assert.match(chrome, /@font-face\{font-family:"Newsreader";font-style:normal;font-weight:500;[^}]*url\("\/fonts\/newsreader-latin-500\.woff2"\)/);
-  assert.equal((chrome.match(/@font-face\{font-family:"Newsreader"/g) ?? []).length, 1, "only the headline weight in use is loaded");
-  assert.match(chrome, /--font-display:"Newsreader",/);
-  assert.match(chrome, /--weight-display:500;/);
+  assert.equal((chrome.match(/@font-face\{font-family:"Newsreader"/g) ?? []).length, 1);
+  assert.match(chrome, /--font-display:var\(--font-body\)/);
+  assert.match(chrome, /--weight-display:670;/);
   assert.match(chrome, /@font-face\{font-family:"Manrope"[^}]*url\("\/fonts\/manrope-latin\.woff2"\)/);
   assert.match(chrome, /\.site-header\{[^}]*background:var\(--ink\)/, "opaque header");
   for (const sheet of ["astra-chrome.css", "astra-home.css", "astra-unified.css"]) {
@@ -325,7 +327,8 @@ test("one self-hosted two-font system with sentence-case headings on every page"
   for (const page of PAGES) {
     const html = await read(page);
     assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/, page + " loads no third-party fonts");
-    assert.match(html, /rel="preload" href="\/fonts\/newsreader-latin-500\.woff2"/, page);
+    assert.match(html, /rel="preload" href="\/fonts\/manrope-latin\.woff2"/, page);
+    assert.doesNotMatch(html, /rel="preload" href="\/fonts\/newsreader/, page);
     for (const [, inner] of html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/g)) {
       const text = inner.replace(/<[^>]+>/g, "");
       const letters = text.replace(/[^A-Za-z]/g, "");

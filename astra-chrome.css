@@ -1,33 +1,30 @@
-/* Astra design system: shared tokens, self-hosted type and site chrome for every page.
-   Newsreader for headlines, Manrope for reading, buttons and prices. Charcoal and warm off-white, one restrained cyan. */
-
-/* Self-hosted fonts (SIL Open Font License; licences in /fonts). Latin subsets. Newsreader ships one weight, 500: set every headline at var(--weight-display). */
+/* Self-hosted Manrope throughout the studio. Newsreader is reserved for editorial quotations. */
 @font-face{font-family:"Newsreader";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/newsreader-latin-500.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Manrope";font-style:normal;font-weight:400 800;font-display:swap;src:url("/fonts/manrope-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Manrope";font-style:normal;font-weight:400 800;font-display:swap;src:url("/fonts/manrope-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 
 :root{
   /* Type */
-  --font-display:"Newsreader",Georgia,"Times New Roman",serif;
+  --font-display:var(--font-body);
   --font-body:"Manrope",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --weight-display:500;
-  --tracking-display:-.018em;
+  --weight-display:670;
+  --tracking-display:-.044em;
   --text-body:17.5px;
   --text-small:15px;
   --text-label:12.5px;
   /* Colour */
-  --ink:#0b0c0d; --ink-2:#121315; --ink-3:#18191c;
-  --ivory:#efe8dc; --ivory-2:#d9d2c5; --muted:#a8a296;
+  --ink:#090f13; --ink-2:#111a20; --ink-3:#18242c;
+  --ivory:#faf8f2; --ivory-2:#dce2e5; --muted:#b6c3ca;
   --line:rgba(239,232,220,.14); --line-strong:rgba(239,232,220,.34);
   --paper:#f3eee4; --paper-ink:#1b1a17; --paper-ink-2:#3a3732; --paper-muted:#5d574d; --paper-rule:rgba(27,26,23,.16);
-  --cyan:#6fd6ee; --cyan-hover:#8fe0f2; --cyan-ink:#062a33; --cyan-deep:#0b7a95;
+  --cyan:#86e4f6; --cyan-hover:#8fe0f2; --cyan-ink:#062a33; --cyan-deep:#0b7a95;
   /* Layout */
   --container:1344px;
   --gutter:clamp(20px,3.4vw,48px);
   --frame:calc(var(--container) + 2 * var(--gutter));
   --section-y:clamp(64px,8vw,120px);
   /* Controls */
-  --radius:4px;
+  --radius:6px;
   --control-h:52px;
   --focus:3px solid var(--cyan);
   /* Legacy aliases used by earlier chrome rules */
@@ -51,7 +48,9 @@ body .site-nav a{color:var(--ivory-2);text-decoration:none;font-size:16px;font-w
 .site-nav a:last-child{border:1px solid var(--line-strong);padding:11px 18px;border-radius:var(--radius)}
 .site-nav a:last-child:hover{border-color:var(--ivory)}
 .site-menu{display:none;position:relative}
-.site-menu summary{list-style:none;cursor:pointer;color:var(--ivory);border:1px solid var(--line-strong);min-height:48px;display:flex;align-items:center;padding:0 20px;font:600 16px/1 var(--font-body);border-radius:999px}
+.site-menu summary{list-style:none;cursor:pointer;color:var(--ivory);border:1px solid var(--line-strong);min-height:48px;display:flex;align-items:center;padding:0 14px;font:600 16px/1 var(--font-body);border-radius:var(--radius)}
+.site-menu summary::after{content:"";width:16px;height:6px;border-block:1.5px solid;margin-left:12px}
+.site-menu[open] summary::after{height:0}
 .site-menu summary::-webkit-details-marker{display:none}
 .site-menu[open] summary{background:var(--ivory);color:var(--ink)}
 .site-menu nav{max-height:calc(100svh - 86px);overflow-y:auto;overscroll-behavior:contain;position:absolute;right:0;top:calc(100% + 10px);display:flex;flex-direction:column;min-width:240px;background:var(--ink-3);border:1px solid var(--line);padding:8px 0;box-shadow:0 24px 60px rgba(0,0,0,.5)}

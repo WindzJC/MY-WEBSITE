@@ -137,7 +137,9 @@ test("website pricing keeps its material terms visible, not only inside details"
   assert.match(careSummary, /Essential Hosting <span>\$249\/year<\/span>/);
   assert.match(careSummary, /Website Care <span>\$64\/month<\/span>/);
   assert.match(pricing, /<\/details>\s*<a href="\/author-websites#website-care">Compare plans/);
-  assert.ok(pricing.indexOf('id="website-pricing"') < pricing.indexOf('id="care-heading"') && pricing.indexOf('id="care-heading"') < pricing.indexOf('id="trailer-service"'), "care row directly follows the website service");
+  const order = ["website-pricing", "trailer-service", "author-film-pricing", "cover-pricing", "bundle-pricing", "care-heading"].map(id => pricing.indexOf('id="' + id + '"'));
+  assert.ok(order.every((pos, i) => pos >= 0 && (!i || pos > order[i - 1])));
+  assert.match(pricing, /href="#care-heading">Year two with Astra [^<]*\$249\/year or \$64\/month/);
   assert.ok(website.includes(`<li>${REFINEMENTS}</li>`));
   assert.match(website, /30 days of post-launch website bug fixes are included/);
   assert.match(website, /Ownership and handoff follow the agreed terms/);
@@ -239,7 +241,7 @@ test("cinematic author film is $999 in December, $1,299 regular, with a quote CT
   assert.equal(filmOffer.price, "999");
   assert.equal(filmOffer.priceValidUntil, "2026-12-31");
   assert.equal(listPrice(filmOffer), "1299");
-  assert.match(card, /Let readers meet the person behind your books\. We turn your creative journey into a film you can share with readers, interviewers and event organizers\./);
+  assert.match(card, /Introduce the person behind your books with a film about your writing journey/);
   for (const item of [
     "In-depth author and bibliography research",
     "Original narrative development and script",
@@ -249,7 +251,8 @@ test("cinematic author film is $999 in December, $1,299 regular, with a quote CT
     "Finished film for your website, YouTube and promotional use",
     "Website integration where agreed",
   ]) assert.ok(card.includes(`<li>${item}</li>`), item);
-  assert.match(card, /Film duration, catalogue coverage, asset requirements, revisions and delivery formats are confirmed in your quote\. Paid advertising, ongoing marketing and on-location filming are not included\./);
+  assert.match(card, /Film duration, catalogue coverage, asset requirements, revisions and delivery formats are confirmed in your quote\./);
+  assert.match(card, /Excludes paid advertising, ongoing marketing and on-location filming\./);
   assert.doesNotMatch(card, /custom quote|guarantee|unlimited/i);
   assert.match(homepage, /<option value="film">Cinematic Author Film<\/option>/);
   assert.doesNotMatch(homepage, /introduction film|Custom quote/i);

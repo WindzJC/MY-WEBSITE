@@ -90,8 +90,8 @@ document.addEventListener("DOMContentLoaded", () => {
         ? 0
         : target.getBoundingClientRect().top + window.scrollY - getOffset();
 
-    // Jump straight to the selected concept without scrolling through the other author profiles.
-    const instant = href === "#start" || link.matches(".opening .sample") || reduceMotion.matches;
+    // Keep the form immediately in view while its service-specific fields change.
+    const instant = href === "#start" || reduceMotion.matches;
     window.scrollTo({ top, behavior: instant ? "instant" : "smooth" });
 
     // Focus the section for keyboard/screen reader users (no jump)
@@ -136,24 +136,6 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     { passive: true }
   );
-
-  // Author websites: the background becomes each author's world as their scene passes the middle of the window.
-  // This only reads position. Without it, or with reduced motion, each scene keeps its own painted background.
-  const worlds = document.querySelector(".sites");
-  if (worlds && "IntersectionObserver" in window) {
-    const setLive = () => worlds.classList.toggle("is-live", !reduceMotion.matches);
-    const scenes = [...worlds.querySelectorAll(".site")];
-    const reached = new Set();
-    worlds.dataset.world = scenes[0].dataset.world;
-    // The watched area reaches far above the window, so scenes skipped by a jump down the page still count as reached.
-    const worldObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => reached[entry.isIntersecting ? "add" : "delete"](entry.target));
-      worlds.dataset.world = (scenes.findLast((scene) => reached.has(scene)) ?? scenes[0]).dataset.world;
-    }, { rootMargin: "100000px 0px -45% 0px" });
-    scenes.forEach((scene) => worldObserver.observe(scene));
-    setLive();
-    reduceMotion.addEventListener("change", setLive);
-  }
 
   // Legacy pages may still render a header action; keep it out of the way on small screens.
   const mobileCta = document.querySelector(".studio-home .as-header-cta");
@@ -200,7 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
     cover: "What genre, mood or cover format do you have in mind?",
     bundle: "What should your website show and your trailer convey?",
     guidance: "What would you like readers to discover?",
-    care: "Please leave out passwords and payment details.",
+    care: "What needs updating or fixing?",
   };
   let inquirySource = "";
   const currentMode = () => {
@@ -221,6 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const key = service.value;
     const mode = currentMode();
     const support = mode === "support";
+    document.getElementById("service-edit").textContent = key ? "Selected service" : "Service";
     showFields("#inquiry-choice", key === "website");
     showFields("#inquiry-website", ["website", "bundle", "care", "guidance"].includes(key));
     showFields("#inquiry-book", !support);
@@ -233,12 +216,12 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("message-note").textContent = support ? "required" : "optional";
     document.getElementById("inquiry-message-hint").textContent = prompts[key] || "What would you like help with?";
     document.getElementById("start-title").textContent = {
-      concept: "Request a homepage concept", quote: SERVICES[key],
+      concept: "Your free homepage concept", quote: "Quote for " + SERVICES[key],
       support: "How can we help with your website?", general: "How can we help you?",
     }[mode];
     intro.textContent = {
-      concept: "If your project is a fit, we’ll create a free first draft of your homepage inspired by your book. No obligation.",
-      support: "Have a question about hosting, maintenance, renewals or updating your website? Tell us how we can help.",
+      concept: "Share your book title or link. If your project is a fit, we’ll prepare a first draft at no charge, with no obligation.",
+      support: "Tell us what you need help with. Leave out passwords and payment details.",
       quote: "Share your ideas. We’ll discuss scope and pricing before any work begins.",
       general: key ? "Tell us what you’re working on. We’ll suggest where to start." : generalIntro,
     }[mode];
