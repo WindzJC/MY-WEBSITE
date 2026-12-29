@@ -38,7 +38,7 @@ test("website design refinements have no round limit; other services confirm rev
 
 test("December special is labelled once, with its end date, inside the pricing section", () => {
   assert.equal((homepage.match(/December Special/g) ?? []).length, 1);
-  assert.match(pricing, /<p class="promo-note promo-only"><span class="promo-tag">December Special<\/span> Special pricing available through December 31, 2026\.<\/p>/);
+  assert.match(pricing, /<p class="promo-note promo-only"><span class="promo-tag">December Special<\/span> Ends December 31, 2026\.<\/p>/);
   assert.doesNotMatch(homepage, /limited[- ]time|countdown|last chance|hurry|validThrough/i);
   assert.doesNotMatch(homepage, /\$299\b|\$2,199|\$499\b|Essentials/);
 });
@@ -112,10 +112,10 @@ test("bundle savings hold at both December and regular prices", () => {
 
 test("each service shows its benefit, price, visible limits, deliverables and a relevant inquiry action", () => {
   const expected = {
-    "website-pricing": ['data-service="website" data-inquiry-intent="concept"', "Free concept"],
-    "trailer-service": ['data-service="trailer" data-inquiry-intent="quote"', "Trailer quote"],
-    "author-film-pricing": ['data-service="film" data-inquiry-intent="quote"', "Film quote"],
-    "cover-pricing": ['data-service="cover" data-inquiry-intent="quote"', "Cover quote"],
+    "website-pricing": ['data-service="website" data-inquiry-intent="concept"', "Free homepage concept"],
+    "trailer-service": ['data-service="trailer" data-inquiry-intent="quote"', "Request a trailer quote"],
+    "author-film-pricing": ['data-service="film" data-inquiry-intent="quote"', "Request a film quote"],
+    "cover-pricing": ['data-service="cover" data-inquiry-intent="quote"', "Request a cover quote"],
   };
   for (const [row, id] of serviceRows) {
     const [attrs, label] = expected[id];
@@ -126,6 +126,25 @@ test("each service shows its benefit, price, visible limits, deliverables and a 
     assert.ok(row.includes(`href="/?intent=${intent}&amp;service=${service}&amp;source=pricing-${service}#start" ${attrs}`), id);
     assert.ok(row.includes(`>${label} <span aria-hidden="true">→</span></a>`), id);
   }
+});
+
+test("mobile shortcuts mirror five service prices and link only to approved work", () => {
+  for (const [date, expected] of [
+    ["2026-12-24", [649, 849, 999, 449, 1399]],
+    ["2027-01-02", [899, 999, 1299, 699, 1699]],
+  ]) {
+    const html = promoPricing(new Date(date)).transformIndexHtml(homepage);
+    const index = html.split('<nav class="price-index"')[1].split("</nav>")[0];
+    const links = [...index.matchAll(/href="#([^"]+)">[^<]*<span><span[^>]*>\$([\d,]+)/g)];
+    assert.deepEqual(links.map(m => m[1]), [...serviceRows.map(row => row[1]), "bundle-pricing"]);
+    assert.deepEqual(links.map(m => Number(m[2].replace(",", ""))), expected);
+  }
+  const samples = ["/our-work/author-websites", "/our-work/book-trailers", null, null, "#jeffery-work"];
+  [...serviceRows.map(row => row[0]), bundleCard].forEach((row, i) => {
+    const visible = row.split("<details")[0];
+    assert.equal(visible.match(/class="sample" href="([^"]+)"/)?.[1] ?? null, samples[i]);
+    if (!samples[i]) assert.doesNotMatch(row, /our-work|youtube|class="sample"/);
+  });
 });
 
 test("website pricing keeps its material terms visible, not only inside details", () => {
@@ -141,9 +160,9 @@ test("website pricing keeps its material terms visible, not only inside details"
   assert.match(pricing, /<\/details>\s*<a href="\/author-websites#website-care">Compare plans/);
   const order = ["website-pricing", "trailer-service", "author-film-pricing", "cover-pricing", "bundle-pricing", "care-heading"].map(id => pricing.indexOf('id="' + id + '"'));
   assert.ok(order.every((pos, i) => pos >= 0 && (!i || pos > order[i - 1])));
-  assert.match(pricing, /href="#care-heading">Year two with Astra [^<]*\$249\/year or \$64\/month/);
+  assert.match(pricing, /href="#care-heading">Year two with Astra [^<]*\$249\/year or Website Care \$64\/month/);
   assert.ok(website.includes(`<li>${REFINEMENTS}</li>`));
-  assert.match(website, /30 days of post-launch website bug fixes are included/);
+  assert.match(website, /30 days of post-launch technical bug fixes/);
   assert.match(website, /Ownership and handoff follow the agreed terms/);
   assert.match(website, /additional functionality and later updates are quoted first/);
   assert.match(website, /href="\/author-websites"/);
@@ -243,7 +262,7 @@ test("cinematic author film is $999 in December, $1,299 regular, with a quote CT
   assert.equal(filmOffer.price, "999");
   assert.equal(filmOffer.priceValidUntil, "2026-12-31");
   assert.equal(listPrice(filmOffer), "1299");
-  assert.match(card, /Introduce the person behind your books with a film about your writing journey/);
+  assert.match(card, /Introduce readers to the author behind the books/);
   for (const item of [
     "In-depth author and bibliography research",
     "Original narrative development and script",
@@ -300,7 +319,7 @@ test("first-year coverage and the two renewal plans stay separate at both develo
         "backups and restoration assistance", "technical support",
       ]) assert.ok(basePlan.toLowerCase().includes(term.toLowerCase()), term);
       assert.match(plans[1][2], /Everything in Essential Hosting/);
-      assert.match(plans[1][2], /up to six hours of routine content updates per 12 paid months/i);
+      assert.match(plans[1][2], /up to six hours of routine content updates (?:in total )?per 12 paid months/i);
       if (page === authorWebsites) {
         for (const term of ["New books in existing layouts", "Biography, photograph and purchase link updates", "Announcements and upcoming events"]) {
           assert.ok(plans[1][2].includes(term), term);
@@ -328,7 +347,7 @@ test("first-year coverage and the two renewal plans stay separate at both develo
   }
   const script = await read("script.js");
   const terms = homepage.match(/<div class="inquiry-terms"[\s\S]+?<\/div>/)[0];
-  assert.ok(terms.includes("From year two, if you stay with Astra, choose one plan — Essential Hosting at $249/year or Website Care at $64/month."));
+  assert.ok(terms.includes("Year two with Astra — choose Essential Hosting at $249/year or Website Care at $64/month."));
   assert.match(terms, /30 days of post-launch bug fixes\. We quote first-year content updates separately/);
   assert.doesNotMatch(script, stale);
   const questions = graphOf(homepage).find(entry => entry["@type"] === "FAQPage").mainEntity;
@@ -344,13 +363,16 @@ test("first-year coverage and the two renewal plans stay separate at both develo
   }
 });
 
-test("the support comparison follows Service, leaves drafts in place and adds no form controls", async () => {
-  const summary = homepage.match(/<\/select>\s*<\/div>\s*<div class="care-summary" id="care-summary" hidden>([\s\S]+?)<\/div>\s*<fieldset class="inquiry-choice"/)[1];
-  assert.match(summary, /Your first 12 months<\/strong>Free standard domain registration and hosting with every new paid Astra-managed website/);
-  assert.match(summary, /From year two — choose one plan/);
+test("the support question precedes the optional comparison with no new form controls", async () => {
+  const summary = homepage.match(/<details class="care-summary" id="care-summary" hidden>([\s\S]+?)<\/details>/)[1];
+  assert.match(homepage, /id="short_blurb"[\s\S]*id="care-summary"[\s\S]*type="submit"/);
+  assert.match(summary, /<summary>Compare hosting and care plans<\/summary>/);
+  assert.match(summary, /Free standard domain registration and hosting for 12 months with a new paid Astra-managed website or bundle/);
+  assert.match(summary, /From year two, choose one plan/);
+  assert.match(summary, /six hours of routine content updates per 12 paid months with no extra annual hosting fee/);
   assert.match(summary, /Essential Hosting<\/dt><dd>\$249\/year<\/dd>/);
   assert.match(summary, /Website Care<\/dt><dd>\$64\/month<\/dd>/);
-  assert.match(summary, /href="\/author-websites#website-care" target="_blank" rel="noopener noreferrer">Compare plans and inclusions/);
+  assert.match(summary, /href="\/author-websites#website-care" target="_blank" rel="noopener noreferrer">Full plan and transfer terms/);
   assert.match(summary, /opens in a new tab/);
   assert.doesNotMatch(summary, /<(input|select|textarea|button)\b/);
   const script = await read("script.js");

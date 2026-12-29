@@ -1,5 +1,36 @@
 import { INQUIRY_SOURCES, SERVICES, serviceKey, normalizeWebsite } from "./inquiry-services.js";
 
+// Preserve campaign parameters, but only inquiry destinations carry form routing.
+function destinationURL(current, hash, route) {
+  const url = new URL(current);
+  for (const key of ["service", "intent", "source"]) url.searchParams.delete(key);
+  if (hash === "#start") {
+    if (route.service) {
+      url.searchParams.set("intent", route.intent);
+      url.searchParams.set("service", route.service);
+    }
+    if (route.source) url.searchParams.set("source", route.source);
+  }
+  url.hash = hash;
+  return url;
+}
+
+// Leave personal fields in the form. Browser-restored values can survive a
+// reload or history traversal without a second copy in application storage.
+function recoverInquiry(extras, validate, submitted) {
+  const recover = () => {
+    // Discard the legacy draft even when it is expired or malformed.
+    try { sessionStorage.removeItem("astra:inquiry-draft"); } catch { /* Storage may be blocked. */ }
+    if (submitted()) return;
+    if ([...extras.querySelectorAll("input, textarea")].some(field => !field.disabled && field.value)) {
+      extras.open = true;
+    }
+    validate();
+  };
+  recover();
+  window.addEventListener("pageshow", recover);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const commandbar = document.querySelector(".site-header, .commandbar, .as-site-header");
   const pills = Array.from(document.querySelectorAll(".nav-pill[data-target]"));
@@ -10,13 +41,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const progressBar = document.getElementById("progress-bar");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  const setStickyHeightVar = () => {
-    const h = commandbar ? Math.ceil(commandbar.getBoundingClientRect().height) : 0;
-    document.documentElement.style.setProperty("--stickyH", `${h}px`);
-  };
-
   const getOffset = () => {
-    // commandbar is sticky with top:10px, add a small breathing room
+    // Leave breathing room below the sticky header.
     const h = commandbar ? commandbar.getBoundingClientRect().height : 0;
     return h + 10 + 14;
   };
@@ -68,53 +94,24 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
-  // Smooth scroll for internal anchors + focus management
-  document.addEventListener("click", (e) => {
-    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    const link = e.target.closest('a[href^="#"], a[href^="/#"], a[data-service]');
-    if (!link) return;
-
-    // Shared navigation uses /#section; on the homepage treat it as an in-page link.
-    const rawHref = link.getAttribute("href");
-    if (rawHref.startsWith("/#") && window.location.pathname !== "/") return;
-    const href = link.dataset.service ? "#start" : rawHref.startsWith("/#") ? rawHref.slice(1) : rawHref;
-    if (!href || href === "#" || href.length < 2) return;
-
-    const target = document.querySelector(href);
-    if (!target) return;
-
-    e.preventDefault();
-
-    const offset = href === "#start" ? (commandbar?.offsetHeight || 0) : getOffset();
-    const top =
-      href === "#top"
-        ? 0
-        : target.getBoundingClientRect().top + window.scrollY - offset;
-
-    // Keep the form immediately in view while its service-specific fields change.
-    const instant = href === "#start" || reduceMotion.matches;
-    window.scrollTo({ top, behavior: instant ? "instant" : "smooth" });
-
-    // Focus the section for keyboard/screen reader users (no jump)
-    if (href !== "#top") {
-      const needsTemporaryTabIndex = !target.hasAttribute("tabindex");
-      if (needsTemporaryTabIndex) target.setAttribute("tabindex", "-1");
-      window.setTimeout(() => {
-        target.focus({ preventScroll: true });
-        if (needsTemporaryTabIndex) {
-          target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
-        }
-      }, instant ? 0 : 350);
+  function visitSection(target) {
+    // Move focus with the destination, without a delayed callback stealing it back.
+    const needsTemporaryTabIndex = !target.hasAttribute("tabindex");
+    if (needsTemporaryTabIndex) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
+    if (needsTemporaryTabIndex) {
+      target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
     }
-  });
+    const contact = target.id === "start";
+    const offset = contact ? (commandbar?.offsetHeight || 0) : getOffset();
+    const top = target.id === "top" ? 0 : target.getBoundingClientRect().top + scrollY - offset;
+    window.scrollTo({ top, behavior: contact || reduceMotion.matches ? "instant" : "smooth" });
+  }
 
-
-  setStickyHeightVar();
   // Web fonts can reflow the page after the browser's first jump to a #fragment; settle it once.
   const settleHashTarget = () => {
     if (!location.hash || location.hash.length < 2) return;
-    let target = null;
-    try { target = document.querySelector(location.hash); } catch { return; }
+    const target = document.getElementById(location.hash.slice(1));
     target?.scrollIntoView({ block: "start", behavior: "instant" });
   };
   // Wait for load so the font requests exist, then for the fonts themselves; skip if the visitor has scrolled.
@@ -132,17 +129,28 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener(
     "resize",
     () => {
-      setStickyHeightVar();
       onScroll();
     },
     { passive: true }
   );
 
+  // Keep a readable destination when a project image cannot load.
+  for (const image of document.querySelectorAll(".folio .art img, .case-crop img")) {
+    const describe = () => {
+      const frame = image.parentElement;
+      frame.classList.add("unavailable");
+      frame.textContent = image.alt;
+    };
+    if (image.complete && !image.naturalWidth) describe();
+    else image.addEventListener("error", describe, { once: true });
+  }
+
   // Author artwork stays still until the visitor chooses another website.
   const folio = document.querySelector(".folio");
+  let showProject;
   if (folio) {
     const buttons = Array.from(folio.querySelectorAll("button[aria-controls]"));
-    function showProject(id) {
+    showProject = (id) => {
       if (!buttons.some(button => button.getAttribute("aria-controls") === id)) return;
       for (const button of buttons) {
         const panel = document.getElementById(button.getAttribute("aria-controls"));
@@ -150,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
         panel.hidden = panel.id !== id;
         button.setAttribute("aria-pressed", String(!panel.hidden));
       }
-    }
+    };
     for (const button of buttons) {
       button.addEventListener("click", () => showProject(button.getAttribute("aria-controls")));
     }
@@ -205,7 +213,7 @@ document.addEventListener("DOMContentLoaded", () => {
     cover: "What genre, mood or cover format do you have in mind?",
     bundle: "What should your website show and your trailer convey?",
     guidance: "What would you like readers to discover?",
-    care: "What needs updating or fixing?",
+    care: "What would you like to ask or change?",
   };
   let inquirySource = "";
   const currentMode = () => {
@@ -242,6 +250,8 @@ document.addEventListener("DOMContentLoaded", () => {
       else extras.before(websiteField, messageField);
       extrasLabel.textContent = concept ? "Website, message & more (optional)" : defaultLabel;
     }
+    if (support && websiteField.previousElementSibling !== messageField) websiteField.before(messageField);
+    if (!support && !concept && websiteField.nextElementSibling !== messageField) websiteField.after(messageField);
     document.getElementById("service-edit").textContent = key ? "Selected service" : "Service";
     showFields("#inquiry-choice", key === "website");
     showFields("#inquiry-website", ["website", "bundle", "care", "guidance"].includes(key));
@@ -259,8 +269,8 @@ document.addEventListener("DOMContentLoaded", () => {
       support: "How can we help with your website?", general: "How can we help you?",
     }[mode];
     intro.textContent = {
-      concept: "If your project is a fit, we’ll create a first draft at no charge, with no obligation.",
-      support: "Tell us what you need help with. Leave out passwords and payment details.",
+      concept: "Eligible authors get one free preview, with no obligation to buy a full website.",
+      support: "Please leave out passwords and payment details.",
       quote: "Share your ideas. We’ll discuss scope and pricing before any work begins.",
       general: key ? "Tell us what you’re working on. We’ll suggest where to start." : generalIntro,
     }[mode];
@@ -296,38 +306,54 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function restoreInquiry() {
     const query = new URLSearchParams(location.search);
-    selectInquiry(query.get("service"), query.get("intent"), query.get("source"));
+    // Section URLs are shareable without an inquiry. Keep its routing only in this tab.
+    const saved = history.state?.astraInquiry;
+    if (saved && location.hash !== "#start") {
+      selectInquiry(saved.service, saved.intent, saved.source);
+    } else {
+      selectInquiry(query.get("service"), query.get("intent"), query.get("source"));
+    }
   }
 
-  function rememberInquiry() {
-    const url = new URL(location.href);
-    for (const key of ["service", "intent", "source"]) url.searchParams.delete(key);
-    if (service.value) {
-      url.searchParams.set("intent", currentMode());
-      url.searchParams.set("service", service.value);
-    }
-    if (inquirySource) url.searchParams.set("source", inquirySource);
-    url.hash = "start";
-    if (location.href !== url.href) history.pushState(null, "", url);
+  function rememberDestination(hash) {
+    const route = { service: service.value, intent: service.value ? currentMode() : "", source: inquirySource };
+    const url = destinationURL(location.href, hash, route);
+    if (location.href !== url.href) history.pushState({ astraInquiry: route }, "", url);
   }
 
   const changeRequest = () => {
     renderInquiry();
-    rememberInquiry();
+    rememberDestination("#start");
   };
   service.addEventListener("change", changeRequest);
   choices.forEach(input => input.addEventListener("change", changeRequest));
-  document.querySelectorAll('a[data-service], a[href="#start"], a[href="/#start"]').forEach(link => {
-    link.addEventListener("click", event => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+  // One handler for sections, service links and the dynamically inserted trailer CTA.
+  document.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest("a[href]");
+    if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+    const url = new URL(link.href);
+    if (!url.hash || url.origin !== location.origin || url.pathname !== location.pathname) return;
+    const target = document.getElementById(url.hash.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    if (url.hash === "#start") {
       if (link.dataset.service) {
         selectInquiry(link.dataset.service, link.dataset.inquiryIntent, link.dataset.inquirySource);
+      } else if (url.searchParams.has("service") && !link.getAttribute("href").startsWith("#")) {
+        selectInquiry(url.searchParams.get("service"), url.searchParams.get("intent"), url.searchParams.get("source"));
       } else if (!service.value) {
         // A plain Contact link keeps whatever the visitor has already chosen.
         selectInquiry("", "", link.dataset.inquirySource);
       }
-      rememberInquiry();
-    });
+    }
+    rememberDestination(url.hash);
+    showProject?.(target.id);
+    const dialog = link.closest("dialog");
+    // The player's close listener first restores focus to its opener.
+    if (dialog) dialog.addEventListener("close", () => visitSection(target), { once: true });
+    else visitSection(target);
   });
   window.addEventListener("popstate", () => {
     // Restore after browser-managed form state, including radio buttons.
@@ -440,6 +466,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   restoreInquiry();
+  recoverInquiry(extras, validateFields, () => isSubmitting || !!pendingRequestId);
   contactForm.hidden = false;
   // Enable only after the submit handler is attached; avoid native GET data leaks.
   submit.disabled = false;

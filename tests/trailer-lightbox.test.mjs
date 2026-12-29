@@ -24,7 +24,10 @@ test('restored Hide and Seek trailer is playable', () => {
 });
 
 test('all eleven Our Work trailer thumbnails open the on-page player, including the Queen trailer', async () => {
-  for (const path of ['../our-work.html', '../our-work/book-trailers.html']) {
+  const directory = await readFile(new URL('../our-work.html', import.meta.url), 'utf8');
+  assert.ok(directory.includes('id="trailers" href="/our-work/book-trailers"'));
+  {
+    const path = '../our-work/book-trailers.html';
     const html = await readFile(new URL(path, import.meta.url), 'utf8');
     const cards = [...html.matchAll(/<article class="as-project-card">([\s\S]*?)<\/article>/g)]
       .map((match) => match[1])

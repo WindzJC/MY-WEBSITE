@@ -25,12 +25,15 @@ test("author website service page includes Robert as a homepage concept", () => 
   assert.doesNotMatch(servicePage, /See all seven websites/);
 });
 
-test("main Our Work page displays the seven verified author website projects", () => {
-  const section = overviewPage.match(/<section class="as-section" id="websites">([\s\S]*?)<\/section>/)?.[1];
-  assert.ok(section, "Our Work website section is present");
-  assert.match(section, /One client website and six homepage concepts/);
-  const cards = section.match(/<article class="as-project-card">/g) ?? [];
-  assert.equal(cards.length, 7, "all seven projects are on the main Our Work page");
+test("Our Work routes both legacy anchors to complete galleries without duplicating cards", () => {
+  const links = [...overviewPage.matchAll(/<a id="(websites|trailers)" href="([^"]+)">\s*<img src="([^"]+)"/g)];
+  assert.deepEqual(links.map(m => m.slice(1)), [
+    ["websites", "/our-work/author-websites", "/case-studies/jeffery-sealing-detail.webp"],
+    ["trailers", "/our-work/book-trailers", "/case-studies/stills/hide-forest.jpg"],
+  ]);
+  assert.match(overviewPage, /one commissioned website and six homepage concepts/);
+  assert.doesNotMatch(overviewPage, /as-project-card|as-site-thumb|as-video-thumb/);
+  assert.equal(portfolioPage.match(/<article class="as-project-card">/g)?.length, 7);
 
   for (const url of [
     "www.jefferysealing.com",
@@ -40,20 +43,15 @@ test("main Our Work page displays the seven verified author website projects", (
     "tony-website.pages.dev",
     "robert-maiden-website.pages.dev",
   ]) {
-    assert.ok(section.includes(url), "Missing website: " + url);
+    assert.ok(portfolioPage.includes(url), "Missing website: " + url);
   }
 
-  for (const gallery of [section, portfolioPage]) {
-    assert.doesNotMatch(gallery, /predator-awareness-website/);
-    assert.match(gallery, /<figure class="as-card-media"><img src="\/case-studies\/mark-coats-author-website\.webp"[^>]*><\/figure>\s*<div class="as-card-content"><span class="as-tag">Homepage concept · Ranching nonfiction<\/span><h3>Mark Coats — Predator Awareness/);
-  }
+  assert.doesNotMatch(portfolioPage, /predator-awareness-website/);
+  assert.match(portfolioPage, /<figure class="as-card-media"><img src="\/case-studies\/mark-coats-author-website\.webp"[^>]*><\/figure>\s*<div class="as-card-content"><span class="as-tag">Homepage concept · Ranching nonfiction<\/span><h3>Mark Coats — Predator Awareness/);
 
   const robertPattern = /<article class="as-project-card"><a class="as-site-thumb" href="https:\/\/robert-maiden-website\.pages\.dev\/"[\s\S]*?<\/article>/;
-  const overviewCard = section.match(robertPattern)?.[0];
   const canonicalCard = portfolioPage.match(robertPattern)?.[0];
-  assert.ok(overviewCard && canonicalCard, "Robert card present on both portfolio pages");
-  assert.equal(overviewCard, canonicalCard, "main overview reuses the approved Robert card exactly");
-  assert.match(overviewCard, /Homepage concept/);
-  assert.match(overviewCard, /robert-maiden-author-website\.webp/);
-  assert.equal((overviewPage.match(/robert-maiden-website\.pages\.dev/g) ?? []).length, 2, "Robert appears only once");
+  assert.match(canonicalCard, /Homepage concept/);
+  assert.match(canonicalCard, /robert-maiden-author-website\.webp/);
+  assert.equal((portfolioPage.match(/robert-maiden-website\.pages\.dev/g) ?? []).length, 2, "Robert appears only once");
 });

@@ -47,7 +47,7 @@ test("the complete portfolio link follows the selection and matches the publishe
   assert.equal(count, 11);
   const [content, footer] = page.split("</main>");
   assert.equal(content.match(/href="\/our-work\/book-trailers"/g).length, 1);
-  assert.match(footer, /href="\/our-work\/book-trailers">Trailer Projects/);
+  assert.match(footer, /href="\/our-work\/book-trailers">Watch Trailers/);
   const link = page.indexOf('href="/our-work/book-trailers">Explore all ' + count + ' trailers and teasers');
   assert.ok(link > films.at(-1).index && link < page.indexOf('id="astra-difference"'));
   assert.ok(catalogue.includes(count + " published book trailers and teasers"));

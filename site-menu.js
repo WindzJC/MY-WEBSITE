@@ -23,6 +23,12 @@ if (menu) {
 
 // Browser tabbing can leave the focused target behind the sticky masthead.
 const masthead = document.querySelector(".site-header");
+if (masthead && "ResizeObserver" in window) {
+  // A second header row at larger text sizes must not cover anchor destinations.
+  const trackHeight = () => document.documentElement.style.setProperty("--stickyH", masthead.offsetHeight + "px");
+  trackHeight();
+  new ResizeObserver(trackHeight).observe(masthead);
+}
 document.addEventListener("focusin", event => {
   const item = event.target;
   if (!masthead || item.closest(".site-header, dialog, .skip-link") || !item.matches(":focus-visible")) return;
