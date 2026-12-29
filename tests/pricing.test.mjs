@@ -90,8 +90,10 @@ test("bundle savings hold at both December and regular prices", () => {
   ]);
   assert.equal((bundleCard.match(/Save \$/g) ?? []).length, 2);
   assert.doesNotMatch(bundleCard, /\$1,299|\$400|<del\b/);
-  assert.match(bundleCard, /From year two, choose Essential Hosting at \$249\/year or Website Care at \$64\/month\./);
-  assert.match(bundleCard, /<strong>Free standard domain registration and hosting for 12 months.<\/strong> Includes SSL, DNS management, essential technical maintenance, backups and technical support/);
+  const visible = bundleCard.split("<details")[0];
+  assert.match(visible, /To stay with Astra from year two, choose <a href="#care-heading">Essential Hosting at \$249\/year or Website Care at \$64\/month<\/a>/);
+  assert.match(visible, /<strong>Free standard domain registration and hosting for 12 months[.]<\/strong>/);
+  assert.match(bundleCard, /<details class="bundle-details">[^]*First-year SSL, DNS management, essential technical maintenance, backups and technical support[.] Content changes quoted separately unless agreed[.]/);
   assert.match(bundleCard, /href="\/\?intent=quote&amp;service=bundle&amp;source=pricing-bundle#start" data-service="bundle" data-inquiry-intent="quote"/);
   const offer = service.offers.find((o) => o.name === "Website + Trailer Bundle");
   assert.doesNotMatch(offer.description, /(?:99|199|300|400) USD|\$(?:99|199|300|400)\b/);
@@ -110,16 +112,16 @@ test("bundle savings hold at both December and regular prices", () => {
 
 test("each service shows its benefit, price, visible limits, deliverables and a relevant inquiry action", () => {
   const expected = {
-    "website-pricing": ['data-service="website" data-inquiry-intent="concept"', "Request a free homepage concept"],
-    "trailer-service": ['data-service="trailer" data-inquiry-intent="quote"', "Request a trailer quote"],
-    "author-film-pricing": ['data-service="film" data-inquiry-intent="quote"', "Request an author film quote"],
-    "cover-pricing": ['data-service="cover" data-inquiry-intent="quote"', "Request a cover quote"],
+    "website-pricing": ['data-service="website" data-inquiry-intent="concept"', "Free concept"],
+    "trailer-service": ['data-service="trailer" data-inquiry-intent="quote"', "Trailer quote"],
+    "author-film-pricing": ['data-service="film" data-inquiry-intent="quote"', "Film quote"],
+    "cover-pricing": ['data-service="cover" data-inquiry-intent="quote"', "Cover quote"],
   };
   for (const [row, id] of serviceRows) {
     const [attrs, label] = expected[id];
     assert.match(row, /<p class="service-benefit">[^<]{40,}<\/p>/, id);
-    assert.match(row, /<p class="service-terms">[^<]{30,}<\/p>/, id);
-    assert.match(row, /<details class="service-details">\s*<summary>What’s included<\/summary>\s*<ul>(<li>[^<]+<\/li>){5,}<\/ul>/, id);
+    assert.match(row.split("<details")[0], /<p class="service-terms">[^<]{30,}<\/p>/, id);
+    assert.match(row, /<details class="service-details">\s*<summary>Includes<\/summary>\s*<ul>(<li>[^<]+<\/li>){5,}<\/ul>/, id);
     const [, service, intent] = attrs.match(/data-service="(\w+)" data-inquiry-intent="(\w+)"/);
     assert.ok(row.includes(`href="/?intent=${intent}&amp;service=${service}&amp;source=pricing-${service}#start" ${attrs}`), id);
     assert.ok(row.includes(`>${label} <span aria-hidden="true">→</span></a>`), id);

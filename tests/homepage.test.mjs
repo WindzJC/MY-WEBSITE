@@ -29,7 +29,7 @@ test("the homepage has seven sections, each answering one author question, in or
 
 test("the hero leads with value and offers one primary action", () => {
   const hero = section("overview");
-  assert.match(hero, /Independent creative studio for authors/);
+  assert.match(hero, /Independent studio for authors/);
   assert.match(hero, /Let readers into <span>your world[.]<\/span>/);
   assert.match(hero, /custom author websites, cinematic book trailers, author films and illustrated covers/);
   assert.match(hero, /class="deck"/);
@@ -41,30 +41,38 @@ test("the hero leads with value and offers one primary action", () => {
   assert.doesNotMatch(hero, /<iframe|autoplay|data-reel-controls|data-frame-step/);
 });
 
-test("a single opening still leads into two credited concepts with direct destinations", () => {
+test("website examples pair visible genres with authors, project status and direct destinations", () => {
   const hero = section("overview");
-  assert.equal(hero.match(/<img /g)?.length, 1);
-  assert.doesNotMatch(hero, /case-studies|maiden|graham/i);
-  const work = section("work");
-  for (const slug of ["robert-maiden", "david-graham"]) {
-    const file = slug + "-author-website.webp";
-    assert.equal(homepage.split(file).length, 2);
-    const entry = work.split("<article ").find(article => article.includes(file))?.split("</article>")[0];
-    assert.ok(entry?.includes('href="https://' + slug + '-website.pages.dev/"'));
-    assert.ok(entry.includes('id="' + slug.split("-")[1] + '"'));
-    assert.match(entry, /<img [^>]+alt="[^"]+"[^>]+loading="lazy"/);
-    assert.match(entry, /Homepage concept<\/p>/);
+  const projects = [...hero.matchAll(/<a class="project [^"]+" id="([^"]+)" href="([^"]+)"[^>]*>[\s\S]*?<\/a>/g)];
+  assert.deepEqual(projects.map(m => m[1]), ["maiden", "sealing", "graham"]);
+  assert.deepEqual(projects.map(m => m[2]), [
+    "https://robert-maiden-website.pages.dev/", "https://www.jefferysealing.com/", "https://david-graham-website.pages.dev/",
+  ]);
+  const genres = { maiden: "Dark fantasy", sealing: "Mysteries", graham: "Children’s" };
+  assert.match(hero, /role="group" aria-label="Explore author websites by genre"/);
+  for (const [entry, id] of projects) {
+    assert.equal(entry.includes(" hidden>"), id !== "maiden");
+    assert.match(entry, /<img [^>]+alt="[^"]+"/);
+    assert.ok(entry.includes(id === "sealing" ? "Commissioned website" : "Homepage concept"));
+    const button = hero.split("<button ").find(s => s.startsWith('type="button" aria-controls="' + id + '"'));
+    assert.ok(button?.includes('aria-pressed="' + (id === "maiden") + '"'));
+    const author = entry.match(/<strong>([^<]+)<\/strong>/)[1];
+    assert.ok(button.includes('aria-label="' + genres[id] + " — " + author + '"'));
+    assert.ok(button.includes(">" + genres[id] + "</button>"));
   }
+  assert.equal(hero.match(/fetchpriority="high"/g)?.length, 1);
+  assert.match(projects[0][0], /robert-maiden-author-website.webp[^>]*fetchpriority="high"/);
+  assert.match(hero, /<noscript>.*jefferysealing.*david-graham/);
   assert.doesNotMatch(homepage, /rel="preload" as="image" href="\/cinema\/hero/);
 });
 
-test("the featured teaser prioritizes the right still without loading the player", () => {
-  const teaser = section("overview").match(/<a class="featured-teaser" href="([^"]+)"[\s\S]*?<\/a>/);
+test("the former opening teaser keeps its still and credit without loading the player", () => {
+  const teaser = section("work").match(/<a class="film" href="([^"]*96weNjdV0A4)"[\s\S]*?<\/a>/);
   assert.ok(teaser);
   assert.equal(trailerIdFrom(teaser[1]), "96weNjdV0A4");
   assert.match(teaser[0], /The Girl with the Black Hair/);
   assert.match(teaser[0], /Frank Roberts/);
-  assert.match(teaser[0], /girl-4x3.webp"[^]*?girl-wide.webp" width="1280" height="536" fetchpriority="high"/);
+  assert.match(teaser[0], /girl-wide.webp"[^>]*width="1280" height="536" loading="lazy"/);
   assert.doesNotMatch(teaser[0], /<iframe|autoplay/);
 });
 
@@ -73,42 +81,44 @@ test("Our Work shows commissioned work, labelled concepts and published trailers
   assert.equal((work.match(/Commissioned author website/g) ?? []).length, 1);
   assert.match(work, /href="https:\/\/www\.jefferysealing\.com\/"/);
   assert.match(work, /25 books\. Two author names\. One clear home/);
-  const concepts = [...work.matchAll(/<p class="label is-concept">Homepage concept<\/p>\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
+  const concepts = [...section("overview").matchAll(/<strong>([^<]+)<\/strong> Homepage concept/g)].map(m => m[1]);
   assert.deepEqual(concepts, ["Robert S. Maiden", "David Graham"]);
-  assert.ok(work.indexOf("Commissioned author website") < work.indexOf("Homepage concept"));
+  assert.doesNotMatch(work, /Homepage concept/);
   const trailers = [...work.matchAll(/<a class="film" href="([^"]+)"[^>]*aria-label="Watch [^"]+"/g)].map((m) => trailerIdFrom(m[1]));
-  assert.deepEqual(trailers, ["luX6gA05Si4", "fNwTSZKmpis", "YJNUH5L8cFc"], "a short, three-film preview");
+  assert.deepEqual(trailers, ["96weNjdV0A4", "luX6gA05Si4", "fNwTSZKmpis", "YJNUH5L8cFc"], "the teaser and three films");
   const rows = [...work.matchAll(/<a class="film" [^>]*aria-label="Watch ([^"]+)" aria-describedby="([^"]+)">([\s\S]*?)<\/a>/g)];
   assert.equal(rows.length, trailers.length);
   for (const [, title, credit, row] of rows) {
     assert.ok(row.includes('<img ') && row.includes('<h4>' + title + '</h4>'), title);
     assert.ok(row.includes('<p id="' + credit + '">'), "the linked title retains its credit");
   }
-  assert.equal((work.match(/<article class="site /g) ?? []).length, 3, "three websites");
+  assert.equal((section("overview").match(/<a class="project /g) ?? []).length, 3, "three websites");
   assert.equal((work.match(/href="\/our-work[^"]*"/g) ?? []).length, 1, "one full-portfolio destination");
   assert.match(work, /href="\/our-work"[^>]*>View full portfolio/);
   assert.doesNotMatch(homepage, /See what your author website could become|CLIENT WEBSITE/);
   assert.doesNotMatch(work, /tony-abruzzo|One Sky|gilbride|ongkeko/i);
 });
 
-test("the first project is visible and one disclosure holds the additional websites and trailers", async () => {
+test("the opening uses real author assets and only the supporting films are collapsed", async () => {
   const work = section("work");
-  for (const author of ["jeffery-sealing", "robert-maiden", "david-graham"]) {
-    assert.ok(work.includes(`<source media="(max-width: 980px)" srcset="/case-studies/${author}-detail.webp" /><img src="/case-studies/${author}-author-website.webp"`), author);
-    const asset = await readFile(new URL(`../public/case-studies/${author}-detail.webp`, import.meta.url));
+  for (const image of ["jeffery-sealing-detail", "robert-maiden-author-website", "david-graham-author-website"]) {
+    assert.ok(section("overview").includes('/case-studies/' + image + '.webp'));
+    const asset = await readFile(new URL('../public/case-studies/' + image + '.webp', import.meta.url));
     assert.equal(asset.toString("ascii", 8, 12), "WEBP");
   }
   const extraWork = work.match(/<details class="more-work">([\s\S]*?)<\/details>/)?.[1] ?? "";
-  assert.match(extraWork, /<summary>More websites and trailers<\/summary>/);
-  assert.match(extraWork, /world-rose[\s\S]+graham[\s\S]+id="programme-title"/);
+  assert.match(extraWork, /<summary>Watch four more trailers and teasers<\/summary>/);
+  assert.equal(extraWork.match(/class="film"/g)?.length, 4);
+  assert.doesNotMatch(extraWork, /maiden|graham|jefferysealing/i);
+  assert.match(work.split("<details")[0], /href="\/book-trailers"/);
   assert.match(work.split("<details")[0], /www\.jefferysealing\.com/);
-  assert.match(work, /id="programme-title">Cinematic book trailers/);
+  assert.match(work, /id="programme-title" class="visually-hidden">Cinematic book trailers/);
 });
 
 test("Jeffery Sealing’s website and trailer lead together with his own words, shown once", () => {
   const work = section("work");
-  const feature = work.match(/<article class="site is-commissioned[\s\S]*?<\/blockquote>\s*<figcaption>[\s\S]*?<\/figure>\s*<\/article>/)?.[0] ?? "";
-  assert.match(feature, /class="case-site"[\s\S]*?www\.jefferysealing\.com[\s\S]*?<article class="feature"/);
+  const feature = work.match(/<article class="commission"[\s\S]*?<\/blockquote>\s*<figcaption>[\s\S]*?<\/figure>\s*<\/article>/)?.[0] ?? "";
+  assert.match(feature, /class="case-heading"[\s\S]*?www\.jefferysealing\.com[\s\S]*?<article class="feature"/);
   assert.ok(work.indexOf('class="feature"') < work.indexOf('class="films"'), "the feature precedes the smaller row");
   assert.equal(trailerIdFrom(feature.match(/<a class="feature-film" href="([^"]+)"/)[1]), "gLTgp94h170", "opens in the on-page player");
   assert.match(feature, /<h4 id="feature-title">The Case of the Stopped Clock &amp; The Case of the Missing Coffee Pot<\/h4><p>Book trailer for Jeffery Sealing<\/p>/);
@@ -133,11 +143,16 @@ test("trailer portfolios lead with Jeffery, state their real count, and his link
   for (const page of PAGES) assert.doesNotMatch(await read(page), /jeffery-sealing-website\.pages\.dev/, page);
 });
 
-test("author worlds are visible without scripting or scroll-driven transitions", async () => {
-  const work = section("work");
-  assert.deepEqual([...work.matchAll(/<article class="site [^"]*" data-world="([^"]+)"/g)].map((m) => m[1]), ["paper", "rose", "sun"]);
+test("the static opening links all projects without script or scroll-driven transitions", async () => {
+  const hero = section("overview");
+  const fallback = hero.match(/<noscript>([^]*?)<\/noscript>/)[1];
+  assert.match(hero, /class="project rose" id="maiden" href="https:\/\/robert-maiden-website.pages.dev\/"[^>]*noreferrer">/);
+  assert.match(fallback, /www\.jefferysealing\.com[^]*commissioned website/);
+  assert.match(fallback, /david-graham-website\.pages\.dev[^]*homepage concept/);
   const css = await read("astra-home.css");
-  for (const world of ["paper", "rose", "sun"]) assert.match(css, new RegExp(`\\.world-${world}[,{]`), `${world} is painted without JavaScript`);
+  for (const look of ["rose", "mystery", "illustration"]) assert.ok(css.includes("." + look + " .art{"));
+  assert.match(css, /prefers-reduced-motion:no-preference\)\{\s*\.project\.revealed/);
+  assert.match(homepageScript, /addEventListener\("hashchange", followProjectLink\)/);
   assert.doesNotMatch(homepageScript, /data-world|is-live|\.worlds\b/);
   assert.doesNotMatch(css, /scroll-snap-type|position:sticky/);
   assert.match(css, /prefers-reduced-motion/);
@@ -268,6 +283,15 @@ test("the contact form keeps the inquiry contract with a service-first choice", 
   const ids = [...homepage.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
   for (const id of ["overview", "work", "services", "pricing", "author-film-pricing", "process", "about", "faq", "start"]) assert.ok(ids.includes(id), id);
+});
+
+test("the concept disclosure reuses draft fields and reveals invalid website addresses", () => {
+  const form = section("start");
+  assert.match(form, /id="book_link"[\s\S]*?<details class="contact-optional">[\s\S]*?id="inquiry-terms"[\s\S]*?class="submit"/);
+  assert.match(homepageScript, /const concept = mode === "concept";/);
+  assert.match(homepageScript, /if \(concept\) extrasLabel\.after\(websiteField, messageField\);\s*else extras\.before\(websiteField, messageField\);/);
+  assert.match(homepageScript, /address\.addEventListener\("invalid"[^]*?if \(extras\.contains\(address\)\) extras\.open = true;/);
+  assert.match(homepageScript, /book\.required = mode === "concept"/);
 });
 
 test("script routes services, retired review links and plain contact links honestly", () => {

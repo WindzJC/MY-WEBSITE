@@ -85,10 +85,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     e.preventDefault();
 
+    const offset = href === "#start" ? (commandbar?.offsetHeight || 0) : getOffset();
     const top =
       href === "#top"
         ? 0
-        : target.getBoundingClientRect().top + window.scrollY - getOffset();
+        : target.getBoundingClientRect().top + window.scrollY - offset;
 
     // Keep the form immediately in view while its service-specific fields change.
     const instant = href === "#start" || reduceMotion.matches;
@@ -136,6 +137,28 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     { passive: true }
   );
+
+  // Author artwork stays still until the visitor chooses another website.
+  const folio = document.querySelector(".folio");
+  if (folio) {
+    const buttons = Array.from(folio.querySelectorAll("button[aria-controls]"));
+    function showProject(id) {
+      if (!buttons.some(button => button.getAttribute("aria-controls") === id)) return;
+      for (const button of buttons) {
+        const panel = document.getElementById(button.getAttribute("aria-controls"));
+        if (panel.hidden && panel.id === id) panel.classList.add("revealed");
+        panel.hidden = panel.id !== id;
+        button.setAttribute("aria-pressed", String(!panel.hidden));
+      }
+    }
+    for (const button of buttons) {
+      button.addEventListener("click", () => showProject(button.getAttribute("aria-controls")));
+    }
+    const followProjectLink = () => showProject(location.hash.slice(1));
+    followProjectLink();
+    window.addEventListener("hashchange", followProjectLink);
+    folio.classList.add("interactive");
+  }
 
   // Legacy pages may still render a header action; keep it out of the way on small screens.
   const mobileCta = document.querySelector(".studio-home .as-header-cta");
@@ -199,10 +222,26 @@ document.addEventListener("DOMContentLoaded", () => {
     for (const input of group.querySelectorAll("input")) input.disabled = !visible;
   }
 
+  // Move the same fields so switching requests preserves drafts and validation.
+  const extras = contactForm.querySelector(":scope > details.contact-optional");
+  const extrasLabel = extras.querySelector("summary");
+  const defaultLabel = extrasLabel.textContent;
+  const websiteField = document.getElementById("inquiry-website");
+  const messageField = message.closest(".field");
+  address.addEventListener("invalid", () => {
+    if (extras.contains(address)) extras.open = true;
+  });
+
   function renderInquiry() {
     const key = service.value;
     const mode = currentMode();
     const support = mode === "support";
+    const concept = mode === "concept";
+    if (concept !== extras.contains(websiteField)) {
+      if (concept) extrasLabel.after(websiteField, messageField);
+      else extras.before(websiteField, messageField);
+      extrasLabel.textContent = concept ? "Website, message & more (optional)" : defaultLabel;
+    }
     document.getElementById("service-edit").textContent = key ? "Selected service" : "Service";
     showFields("#inquiry-choice", key === "website");
     showFields("#inquiry-website", ["website", "bundle", "care", "guidance"].includes(key));
@@ -220,7 +259,7 @@ document.addEventListener("DOMContentLoaded", () => {
       support: "How can we help with your website?", general: "How can we help you?",
     }[mode];
     intro.textContent = {
-      concept: "Share your book title or link. If your project is a fit, we’ll prepare a first draft at no charge, with no obligation.",
+      concept: "If your project is a fit, we’ll create a first draft at no charge, with no obligation.",
       support: "Tell us what you need help with. Leave out passwords and payment details.",
       quote: "Share your ideas. We’ll discuss scope and pricing before any work begins.",
       general: key ? "Tell us what you’re working on. We’ll suggest where to start." : generalIntro,

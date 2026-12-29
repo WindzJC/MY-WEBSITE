@@ -71,14 +71,14 @@ test('player shows close above the screen, title and quote link below, and annou
   assert.match(source, /aria-labelledby', 'astra-player-title'/);
   assert.match(source, /stage\.replaceChildren\(\);\s*document\.dispatchEvent\(new CustomEvent\('astra:player', \{ detail: \{ open: false \} \}\)\);\s*opener\?\.focus/);
   assert.match(source, /dialog\.showModal\(\);\s*document\.dispatchEvent\(new CustomEvent\('astra:player', \{ detail: \{ open: true \} \}\)\);/);
-  // The opening teaser and the three selections use the shared player.
+  // The teaser and the three supporting films still use the shared player.
   const home = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const programme = home.match(/<div class="programme"[^>]*>[\s\S]*?<\/[ou]l>/)?.[0];
   const opening = home.match(/<section class="opening"[^>]*>[\s\S]*?<\/section>/)?.[0];
   assert.ok(opening && programme);
   assert.doesNotMatch(opening, /<iframe|<video|autoplay/);
   assert.doesNotMatch(programme, /<iframe|<video|autoplay/);
-  const links = [...(opening + programme).matchAll(/<a class="(?:featured-teaser|film)" href="([^"]+)"/g)];
+  const links = [...programme.matchAll(/<a class="film" href="([^"]+)"/g)];
   assert.equal(links.length, 4);
   for (const [, url] of links) assert.ok(trailerIdFrom(url), url);
 });
