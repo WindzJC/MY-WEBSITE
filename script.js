@@ -240,6 +240,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (extras.contains(address)) extras.open = true;
   });
 
+  const priceLink = document.getElementById("inquiry-price");
+
+  // A price detour should resume the open form without selecting a new intent or source.
+  function updatePriceReturn() {
+    for (const link of document.querySelectorAll(".inquiry-return")) {
+      const pricing = link.closest("article");
+      const active = service.value + "-pricing" === pricing.id && location.hash === "#" + pricing.id;
+      link.hidden = !active;
+      pricing.querySelector("[data-service]").hidden = active;
+    }
+  }
+
   function renderInquiry() {
     const key = service.value;
     const mode = currentMode();
@@ -259,6 +271,15 @@ document.addEventListener("DOMContentLoaded", () => {
     showFields(":scope > details.contact-optional", !support);
     document.getElementById("care-summary").hidden = !support;
     document.getElementById("inquiry-terms").hidden = key !== "website" && key !== "bundle";
+    if (key === "website" || key === "bundle") {
+      // Reuse the same paired prices as the comparison, including the live expiry switch.
+      const target = key === "website" ? "#website-pricing" : "#bundle-pricing";
+      const price = document.querySelector('.price-index a[href="' + target + '"] > span');
+      priceLink.setAttribute("href", target);
+      priceLink.replaceChildren(key === "website" ? "One-time website fee from " : "Website + trailer from ",
+        price.cloneNode(true), " USD ↑");
+    }
+    updatePriceReturn();
     book.required = mode === "concept";
     document.getElementById("book-optional").hidden = book.required;
     message.required = support;
@@ -269,8 +290,8 @@ document.addEventListener("DOMContentLoaded", () => {
       support: "How can we help with your website?", general: "How can we help you?",
     }[mode];
     intro.textContent = {
-      concept: "Eligible authors get one free preview, with no obligation to buy a full website.",
-      support: "Please leave out passwords and payment details.",
+      concept: "We’ll review your request and email you. Eligible authors get one free, personalized homepage preview. No obligation.",
+      support: "A question doesn’t renew your plan. Please leave out passwords and payment details.",
       quote: "Share your ideas. We’ll discuss scope and pricing before any work begins.",
       general: key ? "Tell us what you’re working on. We’ll suggest where to start." : generalIntro,
     }[mode];
@@ -319,6 +340,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const route = { service: service.value, intent: service.value ? currentMode() : "", source: inquirySource };
     const url = destinationURL(location.href, hash, route);
     if (location.href !== url.href) history.pushState({ astraInquiry: route }, "", url);
+    updatePriceReturn();
   }
 
   const changeRequest = () => {

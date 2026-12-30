@@ -288,7 +288,7 @@ test("first-year coverage and the two renewal plans stay separate at both develo
     for (const date of ["2026-12-09", "2027-01-02"]) {
       const html = promoPricing(new Date(date)).transformIndexHtml(page);
       const firstYear = html.split('id="website-pricing"')[1].split('<div class="website-care"')[0];
-      const care = html.match(/<div class="website-care"[^>]*>([\s\S]*?)<\/a>/)[1];
+      const care = html.match(/<div class="website-care"[^>]*>([\s\S]*?)<\/div>\s*(?:<p class="fine">|<\/section>)/)[1];
       const visible = care.split("<details")[0];
       assert.doesNotMatch(html, stale);
       assert.ok(html.includes(choice));
@@ -423,4 +423,75 @@ test("404 is a noindex recovery page and the sitemap makes no build-date claims"
   assert.match(missing, /noindex, follow/);
   for (const route of ["/", "/our-work"]) assert.ok(missing.includes('href="' + route + '"'));
   assert.doesNotMatch(await read("public/sitemap.xml"), /lastmod|404|thank-you/);
+});
+
+test("website and bundle detours reuse live comparison prices and resume the original inquiry", async () => {
+  const script = await read("script.js");
+  const terms = homepage.match(/<div class="inquiry-terms"[\s\S]+?<\/div>/)[0];
+  assert.match(terms, /id="inquiry-price" href="#website-pricing"[\s\S]*?Year two with Astra/);
+  assert.doesNotMatch(terms.split("Year two")[0], /\$\d/);
+  assert.match(script, /review your request and email you.*Eligible authors.*one free, personalized homepage preview\. No obligation/);
+  const update = script.slice(script.indexOf("function updatePriceReturn"), script.indexOf("function renderInquiry"));
+  const render = script.slice(script.indexOf("function renderInquiry"), script.indexOf("function validateFields"));
+  assert.match(render, /price-index a\[href=.*target.*\] > span/);
+  assert.match(render, /priceLink\.replaceChildren\([\s\S]*?price\.cloneNode\(true\)/);
+  assert.doesNotMatch(render, /\$\d/);
+  for (const key of ["website", "bundle"]) {
+    const id = key + "-pricing";
+    const card = pricing.split('id="' + id + '"')[1].split("</article>")[0];
+    assert.match(card, /<a class="inquiry-return" href="#start" hidden>Return to my inquiry/);
+    for (const [value, hash, expected] of [[key, "#" + id, true], [key, "#start", false], ["", "#" + id, false], ["care", "#" + id, false]]) {
+      const cta = { hidden: false };
+      const link = { hidden: true, closest: () => ({ id, querySelector: () => cta }) };
+      vm.runInNewContext(update + "\nupdatePriceReturn()", {
+        document: { querySelectorAll: () => [link] }, service: { value }, location: { hash },
+      });
+      assert.equal(link.hidden, !expected);
+      assert.equal(cta.hidden, expected);
+    }
+  }
+});
+
+test("service pricing links stay visible and portfolio labels distinguish work from concepts", async () => {
+  const gallery = await read("our-work/author-websites.html");
+  for (const [page, title] of [
+    [authorWebsites, "Custom Author Website Design &amp; Pricing"],
+    [gallery, "Author Website Examples | Client Site &amp; Concepts"],
+  ]) {
+    assert.ok(page.includes("<title>" + title + " | Astra Productions</title>"));
+    assert.ok(page.includes('property="og:title" content="' + title + ' | Astra Productions"'));
+    const desc = page.match(/name="description" content="([^"]+)"/)[1];
+    assert.ok(page.includes('property="og:description" content="' + desc + '"'));
+    assert.doesNotMatch(desc, /\$\d|December/);
+    assert.equal(page.match(/>View concept ↗/g).length, page === gallery ? 5 : 3);
+    assert.doesNotMatch(page, /pages\.dev\/"[^>]*>View website/);
+  }
+  assert.equal(gallery.match(/>View website ↗/g).length, 1);
+  assert.match(authorWebsites, /Jeffery Sealing · Commissioned website/);
+  const visible = pricing.replace(/<details\b[\s\S]*?<\/details>/g, "");
+  for (const path of ["author-websites", "book-trailers"]) {
+    assert.ok(visible.includes('href="/' + path + '"'));
+    assert.ok(visible.includes('href="/our-work/' + path + '"'));
+  }
+});
+
+test("renewal comparisons link to support for both plans without implying a renewal", async () => {
+  const { INQUIRY_SOURCES } = await import("../inquiry-services.js");
+  for (const [page, source] of [[homepage, "home-care"], [authorWebsites, "website-care"]]) {
+    const care = page.split('<div class="website-care"')[1].split("</section>")[0];
+    assert.ok(care.replace(/<details\b[\s\S]*?<\/details>/g, "").includes("intent=support&amp;service=care&amp;source=" + source + "#start"));
+    assert.match(INQUIRY_SOURCES[source], /Hosting & Website Care/);
+  }
+  assert.notEqual(INQUIRY_SOURCES["home-care"], INQUIRY_SOURCES["website-care"]);
+  assert.match(await read("script.js"), /doesn’t renew your plan.*passwords and payment details/);
+});
+
+test("the trailer introduction explains scope before a quote and Jeffery’s work links to the bundle", async () => {
+  const opening = bookTrailers.split('class="screen-opening"')[1].split("</section>")[0];
+  assert.match(opening, /Typically 30–60 seconds, edited from licensed or client-approved material\. No live-action filming\.[\s\S]*?intent=quote&amp;service=trailer/);
+  assert.match(opening, /href="#trailer-pricing">Trailer pricing/);
+  for (const page of [bookTrailers, authorWebsites, await read("discover-books.html")]) {
+    assert.match(page, /href="\/#jeffery-work"/);
+  }
+  assert.match(homepage.split('id="jeffery-work"')[1].split("</article>")[0], /href="#bundle-pricing">Website \+ trailer pricing/);
 });

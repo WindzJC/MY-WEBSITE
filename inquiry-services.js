@@ -56,6 +56,7 @@ export const INQUIRY_SOURCES = {
   "pricing-film": "Homepage pricing · Cinematic Author Film",
   "pricing-cover": "Homepage pricing · Illustrated Book Cover",
   "pricing-bundle": "Homepage pricing · Website + Trailer",
+  "home-care": "Homepage · Hosting & Website Care",
   "website-care": "Author Websites page · Hosting & Website Care",
   "website-quote": "Author Websites page · Website quote",
   "website-concept": "Author Websites page · Homepage concept",
