@@ -479,3 +479,26 @@ test("the short path to pricing keeps examples, process and comparisons availabl
   assert.match(visible, /href="#website-pricing"[\s\S]*?id="proof-title"[\s\S]*?id="website-pricing"[\s\S]*?id="website-care"/);
   assert.doesNotMatch(section("overview"), /class="work-link"/);
 });
+
+test("each genre uses details of its own website without extra image downloads or duplicate announcements", async () => {
+  const css = await read("astra-home.css");
+  const hero = section("overview");
+  for (const name of ["rose", "mystery", "illustration"]) {
+    const link = hero.split('class="project ' + name + '"')[1].split("</a>")[0];
+    const src = link.match(/<img src="([^"]+)"/)[1];
+    assert.match(link, /class="lettering" aria-hidden="true"/);
+    assert.ok(link.includes("View site"));
+    const crop = css.split("." + name + " .lettering{")[1].split("}")[0];
+    assert.ok(crop.includes('url("' + src + '")'), name);
+  }
+  assert.match(css, /@media\(prefers-reduced-motion:no-preference\)\{\s*\.project\.revealed \.art\{animation:/);
+  assert.match(css, /\.mystery \.art\.unavailable::before\{display:none\}/);
+});
+
+test("the concept path explains the difference between the free draft and paid development before showing either price", async () => {
+  const css = await read("astra-home.css");
+  assert.match(section("overview"), /homepage draft before deciding on a paid website/);
+  assert.match(section("start"), /class="concept-cost">Your concept request is free\.[\s\S]*?id="inquiry-price"/);
+  assert.match(css, /\.concept-cost\{display:none\}/);
+  assert.match(css, /:has\(#inquiry-choice:not\(\[hidden\]\) input\[value="concept"\]:checked\) \.concept-cost\{display:block/);
+});
