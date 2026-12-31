@@ -272,7 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("care-summary").hidden = !support;
     document.getElementById("inquiry-terms").hidden = key !== "website" && key !== "bundle";
     if (key === "website" || key === "bundle") {
-      // Reuse the same paired prices as the comparison, including the live expiry switch.
+      // Reuse the comparison price so the inquiry always matches the selected service.
       const target = key === "website" ? "#website-pricing" : "#bundle-pricing";
       const price = document.querySelector('.price-index a[href="' + target + '"] > span');
       priceLink.setAttribute("href", target);

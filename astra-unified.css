@@ -591,11 +591,6 @@ html:has(#start:target){scroll-behavior:auto}
 .as-reader-path>p:last-child{margin-top:26px;font-size:17px;color:#f0efec;max-width:44em}
 @media(max-width:760px){.as-reader-path ol{grid-template-columns:1fr;gap:18px}}
 
-/* December Special on service-page price panels. */
-.as-price-panel>strong del.was{font:500 20px/1 var(--font-body);color:var(--muted);opacity:1}
-.as-price-panel .promo-note{margin:4px 0 14px;font-size:14px;color:#d6d2cb}
-.as-price-panel .promo-tag{color:#6fd6ee;font-size:11.5px}
-
 /* Reader-facing editorial features */
 .spotlight-masthead{width:min(var(--container),100% - 2 * var(--gutter));margin:auto;padding:clamp(36px,6vw,84px) 0 clamp(28px,5vw,64px)}
 .spotlight-masthead h1{max-width:15ch;margin:12px 0 18px;text-wrap:balance}

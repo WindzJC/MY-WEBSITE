@@ -175,7 +175,7 @@ test("the website shortcut and bundle lead directly to costs, before the detaile
   assert.equal(pricing.split('id="website-pricing"').length, 2);
   const bundle = pricing.match(/<article class="bundle"[\s\S]*?<\/article>/)?.[0] ?? "";
   assert.match(bundle, /id="bundle-title">[^]*?<\/h3>\s*<\/div>\s*<div class="bundle-offer">\s*<p class="bundle-price">/);
-  assert.match(bundle, /class="bundle-compare promo-only"[^]*?class="bundle-compare regular-only"[^]*?class="bundle-hosting"[^]*?class="bundle-cta"/);
+  assert.match(bundle, /class="bundle-compare"[^]*?class="bundle-hosting"[^]*?class="bundle-cta"/);
 });
 
 test("initial pageshow respects a menu opened during loading, restored pages close it", async () => {

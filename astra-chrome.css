@@ -99,13 +99,7 @@ body .site-nav a{color:var(--ivory-2);text-decoration:none;font-size:16px;font-w
   .site-footer nav div:first-child strong{grid-column:1/-1}
 }
 
-/* December 2026 special pricing: both prices are in the page; html.promo-ended shows the regular one. */
-.regular-only{display:none}
-.promo-ended .promo-only{display:none!important}
-.promo-ended .regular-only{display:revert}
 .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-del.was{font-family:var(--font-body);font-weight:500;text-decoration-thickness:1.5px;font-size:.36em;letter-spacing:0;margin-left:.35em;white-space:nowrap}
-.promo-tag{display:inline-block;font:700 var(--text-label)/1.3 var(--font-body);letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border:1px solid currentColor;border-radius:var(--radius);margin-right:10px;vertical-align:1px}
 
 /* Trailer player (trailer-lightbox.js), shared by every page that links trailers.
    A large 16:9 screen on a near-black backdrop; close above, title and quote link below. */

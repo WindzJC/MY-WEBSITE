@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
-import { loadPromo, promoPricing } from "../vite.config.js";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 const homepage = await read("index.html");
@@ -16,11 +15,9 @@ const service = serviceOf(homepage);
 const pricing = homepage.match(/<section class="pricing" id="pricing"[\s\S]*?<\/section>/)?.[0] ?? "";
 const serviceRows = [...pricing.matchAll(/<article class="service" id="([^"]+)"[\s\S]*?<\/article>/g)];
 const bundleCard = pricing.match(/<article class="bundle"[\s\S]*?<\/article>/)?.[0] ?? "";
-const listPrice = (offer) => offer.priceSpecification?.find((spec) => spec.priceType === "https://schema.org/ListPrice")?.price;
 const usd = (n) => "$" + Number(n).toLocaleString("en-US");
 
-const REGULAR = { "Author Website": 899, "Cinematic Book Trailer": 999, "Cinematic Author Film": 1299, "Original Illustrated Book Cover": 699, "Website + Trailer Bundle": 1699 };
-const DECEMBER = { "Author Website": 649, "Cinematic Book Trailer": 849, "Cinematic Author Film": 999, "Original Illustrated Book Cover": 449, "Website + Trailer Bundle": 1399 };
+const PRICES = { "Author Website": 649, "Cinematic Book Trailer": 849, "Cinematic Author Film": 999, "Original Illustrated Book Cover": 449, "Website + Trailer Bundle": 1399 };
 
 const REFINEMENTS = "Design refinements until you’re satisfied, within the agreed scope";
 
@@ -36,59 +33,47 @@ test("website design refinements have no round limit; other services confirm rev
   assert.match(faqAnswer, /until you’re satisfied, within the agreed scope\. Most projects take about two rounds, but that isn’t a limit\./);
 });
 
-test("December special is labelled once, with its end date, inside the pricing section", () => {
-  assert.equal((homepage.match(/December Special/g) ?? []).length, 1);
-  assert.match(pricing, /<p class="promo-note promo-only"><span class="promo-tag">December Special<\/span> Ends December 31, 2026\.<\/p>/);
-  assert.doesNotMatch(homepage, /limited[- ]time|countdown|last chance|hurry|validThrough/i);
-  assert.doesNotMatch(homepage, /\$299\b|\$2,199|\$499\b|Essentials/);
-});
-
-test("structured offers carry December prices, the last valid day and regular list prices", () => {
-  assert.ok(service, "author services JSON-LD is present");
-  for (const offer of service.offers) {
-    assert.equal(Number(offer.price), DECEMBER[offer.name], offer.name);
-    if (DECEMBER[offer.name] === REGULAR[offer.name]) {
-      assert.equal(offer.priceValidUntil, undefined, offer.name);
-      assert.equal(offer.priceSpecification, undefined, offer.name);
-    } else {
-      assert.equal(offer.priceValidUntil, "2026-12-31", offer.name);
-      assert.equal(Number(listPrice(offer)), REGULAR[offer.name], offer.name);
-    }
-    assert.doesNotMatch(offer.description, /\$\d/, "descriptions stay correct after December");
+test("all pricing pages present one price per service without a seasonal offer", () => {
+  for (const page of [homepage, authorWebsites, bookTrailers]) {
+    assert.doesNotMatch(page, /December|2026-12-31|promo-|regular-only|Regular price|<del\b|limited[- ]time|countdown|last chance|hurry|validThrough/i);
+    assert.doesNotMatch(page, /\$299\b|\$2,199|\$499\b|Essentials/);
   }
-  assert.deepEqual(service.offers.map((offer) => offer.name).sort(), Object.keys(REGULAR).sort());
-  assert.ok(!service.serviceType.includes("Strategic author audit"), "retired free review is not advertised as a service");
 });
 
-test("every visible price matches its structured offer, with regular prices struck through", () => {
-  const offers = Object.fromEntries(service.offers.map((offer) => [offer.name, offer]));
+test("structured offers list the current prices once, in USD and without an expiration", () => {
+  assert.ok(service, "author services JSON-LD is present");
+  assert.deepEqual(service.offers.map(offer => offer.name).sort(), Object.keys(PRICES).sort());
+  for (const offer of service.offers) {
+    assert.equal(offer.price, String(PRICES[offer.name]), offer.name);
+    assert.equal(offer.priceCurrency, "USD");
+    assert.equal(offer.priceValidUntil, undefined);
+    assert.equal(offer.priceSpecification, undefined);
+    assert.doesNotMatch(offer.description, /\$\d/, "descriptions do not duplicate prices");
+  }
+  assert.ok(!service.serviceType.includes("Strategic author audit"));
+});
+
+test("service rows agree with the matching offer and state the type of fee", () => {
   const names = [];
   for (const [row] of serviceRows) {
     const name = row.match(/<h3 id="[^"]+">([^<]+)<\/h3>/)[1];
     names.push(name);
-    const price = row.match(/<p class="service-price">[\s\S]*?<\/p>/)[0];
-    if (DECEMBER[name] === REGULAR[name]) {
-      assert.equal(price, `<p class="service-price"><small>From</small><span class="amount">${usd(REGULAR[name])}</span></p>`, name);
-      continue;
-    }
-    assert.ok(price.includes(`<span class="promo-only"><span class="amount">${usd(offers[name].price)}</span> <del class="was"><span class="sr-only">Regular price </span>${usd(listPrice(offers[name]))}</del></span>`), name);
-    assert.ok(price.includes(`<span class="regular-only amount">${usd(REGULAR[name])}</span>`), name);
+    const offer = service.offers.find(item => item.name === name);
+    const label = name === "Author Website" ? "One-time, from" : "From";
+    const price = row.match(/<p class="service-price">([\s\S]*?)<\/p>/)[1];
+    assert.equal(price, '<small>' + label + '</small><span class="amount">' + usd(offer.price) + '</span>', name);
   }
   assert.deepEqual(names, ["Author Website", "Cinematic Book Trailer", "Cinematic Author Film", "Original Illustrated Book Cover"]);
 });
 
-test("bundle savings hold at both December and regular prices", () => {
-  for (const [prices, savings] of [[DECEMBER, 99], [REGULAR, 199]]) {
-    const total = prices["Author Website"] + prices["Cinematic Book Trailer"];
-    assert.equal(total - prices["Website + Trailer Bundle"], savings, "standalone vs. bundle arithmetic");
-  }
-  assert.ok(bundleCard.includes('<p class="bundle-price"><span class="promo-only">$1,399</span><span class="regular-only">$1,699</span></p>'));
-  assert.equal(REGULAR["Website + Trailer Bundle"] - DECEMBER["Website + Trailer Bundle"], 300);
-  assert.deepEqual([...bundleCard.matchAll(/<p class="bundle-compare ([^"]+)">(.+?)<\/p>/g)].map(m => m.slice(1)), [
-    ["promo-only", "<strong>Save $99</strong><br>$1,498 separately at December prices."],
-    ["regular-only", "<strong>Save $199</strong><br>$1,898 when purchased separately."],
-  ]);
-  assert.equal((bundleCard.match(/Save \$/g) ?? []).length, 2);
+test("the bundle shows one saving compared with buying the same services separately", () => {
+  const total = PRICES["Author Website"] + PRICES["Cinematic Book Trailer"];
+  const bundle = PRICES["Website + Trailer Bundle"];
+  const saving = total - bundle;
+  assert.equal(saving, 99);
+  assert.ok(bundleCard.includes('<p class="bundle-price">' + usd(bundle) + '</p>'));
+  assert.ok(bundleCard.includes('<p class="bundle-compare"><strong>Save ' + usd(saving) + '</strong><br>' + usd(total) + ' when purchased separately.</p>'));
+  assert.equal((bundleCard.match(/Save \$/g) ?? []).length, 1);
   assert.doesNotMatch(bundleCard, /\$1,299|\$400|<del\b/);
   const visible = bundleCard.split("<details")[0];
   assert.match(visible, /To stay with Astra from year two, choose <a href="#care-heading">Essential Hosting at \$249\/year or Website Care at \$64\/month<\/a>/);
@@ -104,7 +89,7 @@ test("bundle savings hold at both December and regular prices", () => {
     assert.match(description, /Only Website Care includes up to six hours of routine content updates per 12 paid months/);
     assert.match(description, /From year two, choose Essential Hosting at 249 USD per year or Website Care at 64 USD per month\./);
   }
-  // Earlier prices stay retired everywhere: the first December set, the old film price and old bundle savings.
+  // Retired offers stay out of all three public pricing pages.
   for (const page of [homepage, authorWebsites, bookTrailers]) {
     assert.doesNotMatch(page, /\$749\b|\$949\b|\$1,499\b|\$1,698\b|SAVE \$399\b|\$599\b/);
   }
@@ -129,16 +114,10 @@ test("each service shows its benefit, price, visible limits, deliverables and a 
 });
 
 test("mobile shortcuts mirror five service prices and link only to approved work", () => {
-  for (const [date, expected] of [
-    ["2026-12-24", [649, 849, 999, 449, 1399]],
-    ["2027-01-02", [899, 999, 1299, 699, 1699]],
-  ]) {
-    const html = promoPricing(new Date(date)).transformIndexHtml(homepage);
-    const index = html.split('<nav class="price-index"')[1].split("</nav>")[0];
-    const links = [...index.matchAll(/href="#([^"]+)">[^<]*<span><span[^>]*>\$([\d,]+)/g)];
-    assert.deepEqual(links.map(m => m[1]), [...serviceRows.map(row => row[1]), "bundle-pricing"]);
-    assert.deepEqual(links.map(m => Number(m[2].replace(",", ""))), expected);
-  }
+  const index = homepage.split('<nav class="price-index"')[1].split("</nav>")[0];
+  const links = [...index.matchAll(/href="#([^"]+)">[^<]*<span>(\$[\d,]+)<\/span>/g)];
+  assert.deepEqual(links.map(m => m[1]), [...serviceRows.map(row => row[1]), "bundle-pricing"]);
+  assert.deepEqual(links.map(m => m[2]), Object.values(PRICES).map(usd));
   const samples = ["/our-work/author-websites", "/our-work/book-trailers", null, null, "#jeffery-work"];
   [...serviceRows.map(row => row[0]), bundleCard].forEach((row, i) => {
     const visible = row.split("<details")[0];
@@ -170,16 +149,14 @@ test("website pricing keeps its material terms visible, not only inside details"
   assert.match(pricing, /We edit licensed or author-approved footage\. No live-action filming\./);
 });
 
-test("service pages show the same December and regular prices with the end date", () => {
-  assert.match(authorWebsites, /<strong><span class="promo-only">\$649 <del class="was"><span class="sr-only">Regular price <\/span>\$899<\/del><\/span><span class="regular-only">\$899<\/span> <small>USD<\/small><\/strong>/);
-  assert.match(authorWebsites, /<span>ONE-TIME WEBSITE FEE · FROM<\/span><strong><span class="promo-only">\$649/);
-  assert.match(authorWebsites, /one-time fee for the agreed scope/);
-  assert.match(bookTrailers, /<strong><span class="promo-only">\$849 <del class="was"><span class="sr-only">Regular price <\/span>\$999<\/del><\/span><span class="regular-only">\$999<\/span> <small>USD<\/small><\/strong>/);
-  for (const page of [authorWebsites, bookTrailers]) {
-    assert.match(page, /Special pricing available through December 31, 2026\./);
-    assert.match(page, /<script src="\/promo-pricing\.js"><\/script>[\s\S]*<\/head>/);
+test("standalone pages use the same starting prices and USD labels as the homepage", () => {
+  for (const [page, label, name] of [
+    [authorWebsites, "ONE-TIME WEBSITE FEE · FROM", "Author Website"],
+    [bookTrailers, "STARTING AT", "Cinematic Book Trailer"],
+  ]) {
+    assert.ok(page.includes('<span>' + label + '</span><strong>' + usd(PRICES[name]) + ' <small>USD</small></strong>'));
   }
-  assert.match(homepage, /<\/script>\s*<script src="\/promo-pricing\.js"><\/script>[\s\S]*<\/head>/, "runs after structured data, before the page renders");
+  assert.match(authorWebsites, /one-time fee for the agreed scope/);
 });
 
 test("author website service page keeps its terms", () => {
@@ -206,62 +183,21 @@ test("author website page CTAs request the complimentary homepage concept", () =
   assert.match(authorWebsites, /confirm it’s a fit before creating the concept/);
 });
 
-test("regular pricing returns in the browser once December 31 ends in the visitor's time zone", async () => {
-  const source = await read("public/promo-pricing.js");
-  const promo = loadPromo();
-  assert.equal(promo.PROMO_LAST_DAY, "2026-12-31");
-  assert.ok(promo.isActive(new Date(2026, 11, 31, 23, 59, 59)));
-  assert.ok(!promo.isActive(new Date(2027, 0, 1, 0, 0, 0)));
-  const RealDate = Date;
-  const dated = (ms) => class extends RealDate { static now() { return ms; } };
-  // Run the real script against a minimal document on January 2, 2027.
-  const scripts = [...homepage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => ({ textContent: m[1] }));
-  const classes = new Set();
-  const document = { documentElement: { classList: { add: (c) => classes.add(c) } }, querySelectorAll: () => scripts };
-  vm.runInNewContext(source, { document, Date: dated(new RealDate(2027, 0, 2, 9).getTime()), JSON });
-  assert.ok(classes.has("promo-ended"));
-  const after = serviceOf(`<script type="application/ld+json">${scripts[0].textContent}</script>`);
-  for (const offer of after.offers) {
-    assert.equal(Number(offer.price), REGULAR[offer.name], offer.name);
-    assert.equal(offer.priceValidUntil, undefined);
-    assert.equal(offer.priceSpecification, undefined);
+test("public pages have no date-driven price changes in browser scripts or shared styles", async () => {
+  for (const file of ["script.js", "astra-chrome.css", "astra-home.css", "astra-unified.css"]) {
+    assert.doesNotMatch(await read(file), /astraPromo|promo-(?:ended|only|note|tag)|regular-only|del\.was/, file);
   }
-  // A tab opened before midnight should switch without a reload.
-  let now = new RealDate(2026, 11, 31, 23, 59, 59).getTime();
-  const clock = class extends RealDate { static now() { return now; } };
-  const openTab = new Set();
-  let expire;
-  vm.runInNewContext(source, {
-    document: { documentElement: { classList: { add: c => openTab.add(c) } }, querySelectorAll: () => [] },
-    Date: clock, JSON, setTimeout: (fn, ms) => { assert.equal(ms, 1000); expire = fn; },
-  });
-  assert.equal(openTab.size, 0);
-  now += 1000;
-  expire();
-  assert.ok(openTab.has("promo-ended"));
-  const css = await read("astra-chrome.css");
-  assert.match(css, /\.regular-only\{display:none\}/);
-  assert.match(css, /\.promo-ended \.promo-only\{display:none!important\}/);
-  assert.match(css, /\.promo-ended \.regular-only\{display:revert\}/);
 });
 
-test("builds made after December ship regular pricing; December builds keep the special", () => {
-  const january = promoPricing(new Date("2027-01-01T12:00:00Z")).transformIndexHtml(homepage);
-  assert.match(january, /<html lang="en" class="promo-ended">/);
-  for (const offer of serviceOf(january).offers) assert.equal(Number(offer.price), REGULAR[offer.name], offer.name);
-  assert.equal(promoPricing(new Date("2027-01-01T11:59:00Z")).transformIndexHtml(homepage), homepage, "still December somewhere");
-  assert.equal(promoPricing(new Date("2026-12-07T00:00:00Z")).transformIndexHtml(homepage), homepage);
+test("the production build does not transform prices by date", async () => {
+  assert.doesNotMatch(await read("vite.config.js"), /ASTRA_BUILD_DATE|promoPricing|loadPromo|promo-pricing/);
 });
 
-test("cinematic author film is $999 in December, $1,299 regular, with a quote CTA", () => {
+test("cinematic author film has a single price, its own scope and a quote CTA", () => {
   const card = serviceRows.find(([, id]) => id === "author-film-pricing")?.[0];
   assert.ok(card);
   assert.match(card, /<h3 id="svc-film">Cinematic Author Film<\/h3>/);
-  assert.match(card, /<p class="service-price"><small>From<\/small><span class="promo-only"><span class="amount">\$999<\/span> <del class="was"><span class="sr-only">Regular price <\/span>\$1,299<\/del><\/span><span class="regular-only amount">\$1,299<\/span><\/p>/);
-  const filmOffer = service.offers.find((offer) => offer.name === "Cinematic Author Film");
-  assert.equal(filmOffer.price, "999");
-  assert.equal(filmOffer.priceValidUntil, "2026-12-31");
-  assert.equal(listPrice(filmOffer), "1299");
+  assert.ok(card.includes('<span class="amount">' + usd(PRICES["Cinematic Author Film"]) + '</span>'));
   assert.match(card, /Introduce readers to the author behind the books/);
   for (const item of [
     "In-depth author and bibliography research",
@@ -281,69 +217,66 @@ test("cinematic author film is $999 in December, $1,299 regular, with a quote CT
   assert.ok(!service.offers.some((offer) => /film/i.test(offer.name) && /bundle/i.test(offer.name)), "no author film bundle");
 });
 
-test("first-year coverage and the two renewal plans stay separate at both development prices", async () => {
+test("first-year coverage and the two renewal plans stay separate from the development fee", async () => {
   const choice = "From year two, choose Essential Hosting at $249/year or Website Care at $64/month.";
   const stale = /\$(?:100|299)\b|Managed domain and hosting \u00b7|Care is required|required managed care|care (?:is )?mandatory|only if you choose Website Care|Website Care is optional at|maintenance beyond the 30-day defect support/i;
   for (const page of [homepage, authorWebsites]) {
-    for (const date of ["2026-12-09", "2027-01-02"]) {
-      const html = promoPricing(new Date(date)).transformIndexHtml(page);
-      const firstYear = html.split('id="website-pricing"')[1].split('<div class="website-care"')[0];
-      const care = html.match(/<div class="website-care"[^>]*>([\s\S]*?)<\/div>\s*(?:<p class="fine">|<\/section>)/)[1];
-      const visible = care.split("<details")[0];
-      assert.doesNotMatch(html, stale);
-      assert.ok(html.includes(choice));
-      for (const term of [
-        "Free standard domain registration and hosting for your first 12 months",
-        "Every new paid Astra-managed website", "No extra standard setup or hosting charges in year one",
-      ]) assert.ok(firstYear.split("<details")[0].includes(term), term);
-      assert.doesNotMatch(firstYear, /six hours/);
-      for (const term of [
-        "Essential technical maintenance includes backups, restoration assistance and support for hosting or configuration issues",
-        "technical setup, launch assistance and 30 days of post-launch technical bug fixes",
-        "review later bug reports and confirm any cost before work begins",
-        "We quote first-year content updates separately unless your agreement includes them",
-      ]) assert.ok((firstYear + care).includes(term), term);
-      const plans = [...visible.matchAll(/<dt>(.*?)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/g)];
-      assert.deepEqual(plans.map(m => m[1]), page === homepage ? [
-        "Essential Hosting <span>$249/year</span>", "Website Care <span>$64/month</span>",
-      ] : [
-        "Essential Hosting <span>$249 <small>USD/year</small></span>",
-        "Website Care <span>$64 <small>USD/month</small></span>",
-      ]);
-      assert.match(plans[0][2], /occasional/i);
-      assert.match(plans[0][2], /quote content updates separately/);
-      assert.doesNotMatch(plans[0][2], /six hours/);
-      const basePlan = page === homepage ? care.split("With either plan,")[1].split("</p>")[0] : plans[0][2];
-      for (const term of [
-        "standard domain renewal", "hosting", "SSL and DNS management", "technical maintenance",
-        "backups and restoration assistance", "technical support",
-      ]) assert.ok(basePlan.toLowerCase().includes(term.toLowerCase()), term);
-      assert.match(plans[1][2], /Everything in Essential Hosting/);
-      assert.match(plans[1][2], /up to six hours of routine content updates (?:in total )?per 12 paid months/i);
-      if (page === authorWebsites) {
-        for (const term of ["New books in existing layouts", "Biography, photograph and purchase link updates", "Announcements and upcoming events"]) {
-          assert.ok(plans[1][2].includes(term), term);
-        }
-      } else {
-        assert.match(care, /add a book to your existing layout/);
-        assert.match(html, /<p class="bundle-hosting"><strong>Free standard domain registration and hosting for 12 months/);
+    const html = page;
+    const firstYear = html.split('id="website-pricing"')[1].split('<div class="website-care"')[0];
+    const care = html.match(/<div class="website-care"[^>]*>([\s\S]*?)<\/div>\s*(?:<p class="fine">|<\/section>)/)[1];
+    const visible = care.split("<details")[0];
+    assert.doesNotMatch(html, stale);
+    assert.ok(html.includes(choice));
+    for (const term of [
+      "Free standard domain registration and hosting for your first 12 months",
+      "Every new paid Astra-managed website", "No extra standard setup or hosting charges in year one",
+    ]) assert.ok(firstYear.split("<details")[0].includes(term), term);
+    assert.doesNotMatch(firstYear, /six hours/);
+    for (const term of [
+      "Essential technical maintenance includes backups, restoration assistance and support for hosting or configuration issues",
+      "technical setup, launch assistance and 30 days of post-launch technical bug fixes",
+      "review later bug reports and confirm any cost before work begins",
+      "We quote first-year content updates separately unless your agreement includes them",
+    ]) assert.ok((firstYear + care).includes(term), term);
+    const plans = [...visible.matchAll(/<dt>(.*?)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/g)];
+    assert.deepEqual(plans.map(m => m[1]), page === homepage ? [
+      "Essential Hosting <span>$249/year</span>", "Website Care <span>$64/month</span>",
+    ] : [
+      "Essential Hosting <span>$249 <small>USD/year</small></span>",
+      "Website Care <span>$64 <small>USD/month</small></span>",
+    ]);
+    assert.match(plans[0][2], /occasional/i);
+    assert.match(plans[0][2], /quote content updates separately/);
+    assert.doesNotMatch(plans[0][2], /six hours/);
+    const basePlan = page === homepage ? care.split("With either plan,")[1].split("</p>")[0] : plans[0][2];
+    for (const term of [
+      "standard domain renewal", "hosting", "SSL and DNS management", "technical maintenance",
+      "backups and restoration assistance", "technical support",
+    ]) assert.ok(basePlan.toLowerCase().includes(term.toLowerCase()), term);
+    assert.match(plans[1][2], /Everything in Essential Hosting/);
+    assert.match(plans[1][2], /up to six hours of routine content updates (?:in total )?per 12 paid months/i);
+    if (page === authorWebsites) {
+      for (const term of ["New books in existing layouts", "Biography, photograph and purchase link updates", "Announcements and upcoming events"]) {
+        assert.ok(plans[1][2].includes(term), term);
       }
-      for (const term of [
-        "What happens after your first year?", "contact you before your first year ends", "choose one plan",
-        ...(page === homepage ? ["choose one plan", "Both plans include hosting, standard domain renewal and technical maintenance"] :
-          ["You only pay for one plan", "Website Care includes hosting, standard domain renewal and technical maintenance"]),
-        "no separate annual hosting fee",
-      ]) assert.ok(visible.includes(term), term);
-      for (const term of [
-        "billing starts on the agreed renewal date", "as needed throughout the year",
-        "Technical maintenance doesn’t use your editing hours", "confirm the scope and estimated hours",
-        "advance quote and your approval", "We hand over your website files and domain",
-        "one standard move to your provider at no charge", "You then pay that provider for hosting and domain renewal",
-        "website remains yours", "transfer it to another provider",
-        "No automatic overage charges or payment collection", "Existing quotes and agreements are honored",
-      ]) assert.ok(care.includes(term), term);
-      assert.doesNotMatch(care, /promo-only|regular-only/);
+    } else {
+      assert.match(care, /add a book to your existing layout/);
+      assert.match(html, /<p class="bundle-hosting"><strong>Free standard domain registration and hosting for 12 months/);
     }
+    for (const term of [
+      "What happens after your first year?", "contact you before your first year ends", "choose one plan",
+      ...(page === homepage ? ["choose one plan", "Both plans include hosting, standard domain renewal and technical maintenance"] :
+        ["You only pay for one plan", "Website Care includes hosting, standard domain renewal and technical maintenance"]),
+      "no separate annual hosting fee",
+    ]) assert.ok(visible.includes(term), term);
+    for (const term of [
+      "billing starts on the agreed renewal date", "as needed throughout the year",
+      "Technical maintenance doesn’t use your editing hours", "confirm the scope and estimated hours",
+      "advance quote and your approval", "We hand over your website files and domain",
+      "one standard move to your provider at no charge", "You then pay that provider for hosting and domain renewal",
+      "website remains yours", "transfer it to another provider",
+      "No automatic overage charges or payment collection", "Existing quotes and agreements are honored",
+    ]) assert.ok(care.includes(term), term);
   }
   const script = await read("script.js");
   const terms = homepage.match(/<div class="inquiry-terms"[\s\S]+?<\/div>/)[0];
@@ -380,42 +313,13 @@ test("the support question precedes the optional comparison with no new form con
   assert.match(script, /getElementById\("inquiry-terms"\).hidden = key !== "website" && key !== "bundle";/);
 });
 
-test("fresh Pages responses expire without browser scripts and never reuse stale validators", async t => {
+test("Pages serves pricing as static HTML and keeps the inquiry API enabled", async () => {
   const routes = JSON.parse(await read("public/_routes.json"));
-  assert.deepEqual(routes.include, ["/api/*", "/", "/author-websites", "/book-trailers"]);
-  let now;
-  t.mock.method(Date, "now", () => now);
-  for (const [path, page] of [["index", homepage], ["author-websites", authorWebsites], ["book-trailers", bookTrailers]]) {
-    const { onRequestGet } = await import("../functions/" + path + ".js");
-    for (const [zone, instant, ended] of [
-      ["Asia/Manila", "2026-12-31T15:59:59Z", false],
-      ["Asia/Manila", "2026-12-31T16:00:00Z", true],
-      ["America/Los_Angeles", "2027-01-01T07:59:59Z", false],
-      ["America/Los_Angeles", "2027-01-01T08:00:00Z", true],
-      [undefined, "2027-01-02T00:00:00Z", true],
-    ]) {
-      now = Date.parse(instant);
-      const request = new Request("https://preview.example.test/", { headers: { "If-None-Match": "past" } });
-      request.cf = { timezone: zone };
-      const response = await onRequestGet({ request, next: async asset => {
-        assert.equal(asset.headers.has("If-None-Match"), false);
-        return new Response(page, { headers: { "Content-Type": "text/html", ETag: "past" } });
-      } });
-      assert.equal(response.headers.get("cache-control"), "private, no-store");
-      assert.equal(response.headers.get("etag"), null);
-      const html = await response.text();
-      if (!ended) assert.equal(html, page);
-      else {
-        assert.match(html, /class="promo-ended"/);
-        assert.doesNotMatch(html, /promo-only|December Special|priceValidUntil|\$(649|849|449|1,399|1,498|99)\b/);
-      }
-      if (path === "index") {
-        const offers = serviceOf(html).offers;
-        assert.equal(offers.length, 5);
-        for (const offer of offers) assert.equal(Number(offer.price), (ended ? REGULAR : DECEMBER)[offer.name]);
-      }
-    }
+  assert.deepEqual(routes, { version: 1, include: ["/api/*"], exclude: [] });
+  for (const file of ["public/promo-pricing.js", "pricing-response.js", "functions/index.js", "functions/author-websites.js", "functions/book-trailers.js"]) {
+    await assert.rejects(read(file), { code: "ENOENT" }, file);
   }
+  assert.match(await read("functions/api/inquiry.js"), /onRequest/);
 });
 
 test("404 is a noindex recovery page and the sitemap makes no build-date claims", async () => {

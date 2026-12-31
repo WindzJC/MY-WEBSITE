@@ -305,15 +305,6 @@ body.home{
 .contact-note{font-size:14.5px;color:var(--muted);max-width:38em}
 .contact-note a{color:var(--ivory-2)}
 
-/* December Special: one note above the price list; regular prices struck beside the specials. */
-.promo-note{margin:0 0 18px!important;font-size:15.5px;color:var(--paper-ink-2)}
-.promo-note .promo-tag{border:0;padding:0;color:var(--cyan-deep);letter-spacing:.08em;font-weight:800}
-.service-price .promo-only{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px}
-.service-price del.was{font-size:19px;color:var(--paper-muted)}
-.bundle-price del.was{font-size:22px;color:var(--ivory-2);opacity:.85}
-
-.promo-ended .service-price .regular-only{display:block}
-
 /* Responsive --------------------------------------------------------- */
 @media (max-width:1100px){
   .service{grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-areas:"copy price" "action action" "details details"}
@@ -420,8 +411,6 @@ body.home{
   .home .spotlight-teaser-name strong{font-size:clamp(21px,5.8vw,26px)}
   .home .process-alt{margin-top:24px!important}
   .service-action a{gap:6px}
-  .home .promo-tag{width:fit-content}
-  .home .promo-note{font-size:15px;line-height:1.65;margin-bottom:10px!important}
   .home .website-care{padding-left:0}
   .contact-form{gap:18px}
 }
@@ -466,7 +455,7 @@ body.home{
 .home .spotlight-teaser-author{align-items:center}
 .home .spotlight-teaser-name span{font-size:16px;line-height:1.4}
 .home .spotlight-teaser-arrow{font-size:23px}
-@media(max-width:365px){.home .spotlight-teaser-arrow{font-size:18px}.home .promo-tag{display:block}}
+@media(max-width:365px){.home .spotlight-teaser-arrow{font-size:18px}}
 @media(min-width:1060px){
  .home .spotlight-teaser{grid-template-columns:.84fr 1fr 1fr;align-items:start}
  .home .spotlight-teaser-copy{display:block;grid-column:auto}

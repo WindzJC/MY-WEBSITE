@@ -76,7 +76,7 @@ test("production steps, prices and quote routes are available without opening a 
   assert.equal(page.match(/href="#trailer-pricing"/g).length, 2);
   assert.equal(page.match(/href="\/\?intent=quote&amp;service=trailer&amp;source=trailer-quote#start"/g).length, 3);
   assert.match(page, /<section class="as-section as-pricing-section" id="trailer-pricing"/);
-  assert.match(page, /<strong><span class="promo-only">\$849 <del class="was"><span class="sr-only">Regular price <\/span>\$999<\/del><\/span><span class="regular-only">\$999<\/span> <small>USD<\/small><\/strong>/);
+  assert.ok(page.includes("<strong>$849 <small>USD</small></strong>"));
   assert.match(page, /href="\/\?intent=quote&amp;service=trailer&amp;source=trailer-quote#start"/);
   assert.equal(serviceKey(decodeURIComponent("Book%20promotion%20%2F%20trailer")), "trailer");
   assert.equal((page.match(/source=trailer-quote#start/g) ?? []).length, 3);
